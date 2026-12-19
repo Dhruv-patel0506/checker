@@ -112,6 +112,8 @@ export function normalise(text) {
     .replace(/\bcan't\b/g, "can not")
     .replace(/\bcannot\b/g, "can not")
     .replace(/\bwon't\b/g, "will not")
+    .replace(/\b(there|here|that|it|he|she|what|who)'s\b/g, "$1 is") // "there's no date" is not "there" + "s"
+    .replace(/(\w)'s\b/g, "$1")
     .replace(/n't\b/g, " not")
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
     .replace(/\$\s*(\d+(?:\.\d+)?)/g, "$1 dollar")
@@ -161,10 +163,14 @@ function isNegated(normalised) {
 
 // " and " joins two claims only when each side has enough content to stand alone
 // ("sale items cannot be returned and refunds take 5 days"), not for lists ("unused and in packaging").
+const NEW_SUBJECT_START = /^(?:(?:the|a|an|any|all|each|every|no|our|your|my|their|its|we|you|they|it|he|she|there)\b|[A-Z0-9$]|[a-z]+s\s+(?!(?:to|in|on|for|at|by|up|out|off|with|from|over|under)\b)[a-z]+)/;
 function splitLongAnd(s) {
   const parts = s.split(/\s+and\s+/i);
   if (parts.length !== 2) return [s];
-  return parts.every((p) => contentWords(normalise(p)).size >= 3) ? parts : [s];
+  if (!parts.every((p) => contentWords(normalise(p)).size >= 3)) return [s];
+  // The right side must open like a new subject ("the", "our", "refunds", "P1 Engineering"), not like a
+  // continuation of the left side's verb ("... is paged automatically and AIMS to acknowledge ...").
+  return NEW_SUBJECT_START.test(parts[1]) ? parts : [s];
 }
 
 // Splitter: sentences, list items, and clauses joined by ; / but / however / ", and" / ", so" / an em dash.
@@ -188,7 +194,7 @@ export function splitUnits(text, opts = {}) {
 // "5 to 7 business days" -> {lo:5, hi:7, unit:"day"};  "$6" -> {lo:6, unit:"dollar"}
 export function quantities(normalised) {
   const re =
-    /(\d+(?:\.\d+)?)(?:\s*(?:-|\u2013|to|or)\s*(\d+(?:\.\d+)?))?(?:\s+(business|calendar|working))?(?:\s+([a-z]+))?/g;
+    /(?<![a-z0-9.])(\d+(?:\.\d+)?)(?:\s*(?:-|\u2013|to|or)\s*(\d+(?:\.\d+)?))?(?:\s+(business|calendar|working))?(?:\s+([a-z]+))?/g;
   const found = [];
   for (const m of normalised.matchAll(re)) {
     const unitWord = m[4] && !STOPWORDS.has(m[4]) ? stem(m[4]) : null;

@@ -27,9 +27,9 @@ labelled set.
 
 | Claims | Rules only | Rules + NLI |
 | --- | --- | --- |
-| All 123 | 66 exact (54%) | 88 exact (72%) |
-| Correct claims trusted | 31 of 59 | 41 of 59 |
-| Wrong claims flagged | 62 of 63 | 62 of 63 |
+| All 132 | 68 exact (52%) | 92 exact (70%) |
+| Correct claims trusted | 31 of 63 | 43 of 63 |
+| Wrong claims flagged | 66 of 67 | 66 of 67 |
 | Wrong claim marked supported | 1 | 1 |
 | **Fresh booking policy (26 claims), written and labelled before the model ever ran** | 9 exact, 4 of 12 trusted | **15 exact, 8 of 12 trusted** |
 
@@ -47,7 +47,7 @@ there (9 to 15) is about the same size as on the older sets, so it is not just a
 - **One wrong claim still trusted by both tiers**: `b25` "Deposits are refunded only if **you** cancel" against
   "refunded only if the **studio** cancels". The who-acts guard knows "we" and "the company", not "the studio", and
   I did not add the word after seeing the result (that would be fitting the test).
-- **The browser page and `--agents` use the rules only.**
+- **The browser page and `--agents` now use the NLI layer too** (see the README); the arbiter is CLI-only.
 
 ## Cloud arbiter: what is and is not known
 

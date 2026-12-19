@@ -1,0 +1,1 @@
+Tier-1 agents can refund billing disputes up to $1,000 on the spot, and P1 Engineering guarantees a full root-cause fix within 30 minutes for any outage. Security incidents should be posted in your dedicated Slack channel within 24 hours, and feature requests are scheduled for the next quarterly release.

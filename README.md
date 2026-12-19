@@ -10,9 +10,9 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 63 tests (Node 18+; nothing to install)
+npm test         # 68 tests (Node 18+; nothing to install)
 npm run agents   # agent discussion for one example: who asked what, and the reasons given
-npm run eval     # scores the checker against 113 hand-labelled answers
+npm run eval     # scores the checker against 116 hand-labelled answers
 npm run eval:nli # same, with the optional NLI model as a second opinion (needs the model, see below)
 ```
 
@@ -113,7 +113,7 @@ all. What they found, and what was fixed or left alone, is in [`docs/review-log.
 
 ## How well does it work? (`npm run eval`)
 
-113 answers over six policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
+116 answers over seven policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
 Labels are never edited to fit the output. Two policies were used while building. The others (`trial`; `refund_v24`,
 three hard samples from the project owner; `warranty`, a fresh set written before the paraphrase work) were first
 scored unseen. They have since guided fixes, so they are now partly "seen": the splitter fixes are in
@@ -122,18 +122,18 @@ numbers on the fresh set, is in [`docs/paraphrase-work.md`](docs/paraphrase-work
 
 | Measure | Result |
 | --- | --- |
-| Measure (123 claims) | Rules only (default) | Rules + NLI model (optional) |
+| Measure (132 claims) | Rules only (default) | Rules + NLI model (optional) |
 | --- | --- | --- |
-| Exact verdict matches a human label (5 labels, strict) | 66 (54%) | 88 (72%) |
-| Claims that should be flagged and were (not marked `supported`) | 62 of 63 | 62 of 63 |
-| Claims that are fine and were trusted (`supported`) | 31 of 59 | 41 of 59 |
+| Exact verdict matches a human label (5 labels, strict) | 68 (52%) | 92 (70%) |
+| Claims that should be flagged and were (not marked `supported`) | 66 of 67 | 66 of 67 |
+| Claims that are fine and were trusted (`supported`) | 31 of 63 | 43 of 63 |
 | Wrong claim marked `supported` | 1 (b25) | 1 (b25) |
 
 The optional NLI layer is described [below](#optional-nli-layer-local-model-no-api). Its gain is real but must be
 read with care: see `docs/nli-layer.md`, which also gives the numbers on a policy written before the model was run.
 
 Read this as: **it is cautious.** It marked one wrong claim as supported (b25, a swap the policy does not name a
-side for), and the rules alone send 28 correct claims to human review that did not need it. On the owner's three hard samples it trusted one of the six claims that deserved it. Changed numbers
+side for), and the rules alone send 32 correct claims to human review that did not need it. On the owner's three hard samples it trusted one of the six claims that deserved it. Changed numbers
 are caught 15 of 15 times; paraphrase and "contradiction in different words" are still weak.
 
 Why it flags correct claims (all in `eval/run.js` output, with the reason for each):
@@ -197,7 +197,18 @@ The default stays rules only: nothing to install, deterministic, and every test 
   `cloud_ollama` (needs `OLLAMA_API_KEY` in the environment; never stored). Its ruling counts only if it quotes the
   clause, at most 6 calls per run. Off by default and **not tested against a live model** (tests use a local mock server).
 
-The browser page still runs the rules only. The agent discussion (`--agents`) is rules only too.
+**On the web page** the same model runs in your browser (WebAssembly, no server, no key). The first Evaluate shows the
+rule-based answer at once and starts the download in the background (about 96 MB: the runtime from jsdelivr, the weights
+from huggingface.co, then cached by the browser); when the model is ready the page re-reads the claims and redraws the
+result with an NLI line per claim and a fifth round, "NLI second opinion", in the agent discussion. Your text is never
+uploaded. Tick the box off to stay rules-only. If the download fails, the rules-only answer stays and the page says so.
+
+**The agent log** now records, for every question, who asked, who answered, which clause ids (`s1`, `s2`, ...) were
+looked at and the reason. `--agents` includes the NLI round when the model is ready. `--review=case_a` (or the page's
+"Download review JSON" button) writes one JSON record per claim: `claim_id`, `final_verdict`, `confidence` (with the
+basis stated; not a calibrated probability), `route` (`fast_path` or `debate_loop`, with the reason), `evidence_spans`
+and the full `decision_log`. Real outputs for the three support-policy cases are in `examples/output/`
+(see `docs/support-cases.md`).
 
 ## One thing I'd change
 
@@ -211,14 +222,17 @@ the rules still run first, the model refines, and the guards have the last word.
 ```
 src/checker.js   the checker (pure functions, shared by CLI, tests and page)
 src/agents.js    the six-agent discussion, question log and text log (pure, runs in the browser too)
-src/nli.js       optional NLI second opinion, background model download plan, refine()
+src/refine.js    the NLI second opinion itself (pure; runs in Node and the browser)
+src/nli.js       Node side: background model download plan, loading the cached model
+src/nli-browser.js   browser side: loads the same model with WebAssembly
+src/report.js    the review JSON (per claim: verdict, confidence, route, decision log)
 src/nli-setup.js background job that installs the runtime and downloads the model into .cache/nli
 src/arbiter.js   optional model judge for disagreements (heuristic / local_ollama / cloud_ollama)
 src/cli.js       command line
 index.html       static page (Vercel serves the repo root)
 examples/        policy.txt and the answer cases
 test/            checker, CLI and eval tests (node:test)
-eval/            113 hand-labelled answers, 6 policies, and the scorer (npm run eval)
+eval/            116 hand-labelled answers, 7 policies, and the scorer (npm run eval)
 skills/ grills/ prompts/   the working method used to build and review this
 docs/review-log.md         challenges raised by reviewers and what was done
 docs/user-samples-findings.md   problems found by three hard samples, with causes and measured fixes

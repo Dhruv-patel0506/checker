@@ -111,3 +111,48 @@ test("arbiter: cloud needs a key from the environment, and a failing server leav
     server.close();
   }
 });
+
+// ---- the agent discussion and the review report with the NLI round ----------------------------
+
+import { debate, debateWithNli, NLI_AGENTS } from "../src/agents.js";
+import { reviewReport } from "../src/report.js";
+
+test("agents + nli: the discussion gains a fifth round with the NLI agent, clause ids and the guard re-check", async () => {
+  const claim = "The money comes back to the card in about a week after they inspect it.";
+  const d = await debateWithNli(policy, claim, fake([["Refunds are issued", { entailment: 0.95 }]]));
+  assert.equal(d.final.claims[0].verdict, "supported");
+  assert.ok(d.agents.some((a) => a.name === "NLI") && NLI_AGENTS.length === 2);
+  const nliQs = d.ledger.filter((q) => q.answerer === "NLI");
+  assert.ok(nliQs.length >= 3, "cited-clause question, better-clause question, guard re-check");
+  assert.ok(nliQs.every((q) => q.spans.length > 0 && /^s\d+$/.test(q.spans[0])));
+  assert.ok(d.log.some((m) => m.round.startsWith("5.") && m.from === "Judge" && m.kind === "decision" && /was PARTIAL|was UNSUPPORTED/.test(m.text)));
+});
+
+test("agents: without a model nothing about NLI appears (same discussion as before)", () => {
+  const d = debate(policy, "Items can be returned within 14 days of delivery for a full refund.");
+  assert.equal(d.nli, null);
+  assert.ok(!d.log.some((m) => m.round.startsWith("5.")));
+  assert.equal(d.agents.length, 6);
+});
+
+test("report: one record per claim with id, verdict, confidence, route, and a log of question, clause ids and reason", async () => {
+  const d = await debateWithNli(policy, "Items can be returned within 30 days of delivery for a full refund. Gift cards are non-refundable.", fake([]));
+  const r = reviewReport(d, { caseId: "case_x" });
+  assert.equal(r.case_id, "case_x");
+  assert.equal(r.summary.total_claims, 2);
+  assert.deepEqual(r.tiers_used, ["rules", "nli (fake)"]);
+  const [c1, c2] = r.claims;
+  assert.equal(c1.claim_id, "x1");
+  assert.equal(c1.final_verdict, "CONTRADICTED");
+  assert.equal(c2.final_verdict, "SUPPORTED");
+  for (const c of r.claims) {
+    assert.ok(typeof c.confidence === "number" && c.confidence >= 0 && c.confidence <= 1);
+    assert.ok(["fast_path", "debate_loop"].includes(c.route));
+    assert.ok(c.decision_log.length >= 5);
+    assert.ok(c.decision_log.some((l) => l.speaker === "skeptic_agent" || l.asked_by === "skeptic_agent"));
+    assert.ok(c.decision_log.some((l) => l.speaker === "nli_agent" && l.evidence_spans.length));
+    assert.ok(c.decision_log.filter((l) => l.question).every((l) => l.asked_by && l.reason));
+  }
+  assert.ok(r.policy_spans.length > 5 && r.policy_spans[0].id === "s1");
+  assert.match(c1.decision_log.find((l) => /numbers/i.test(l.question ?? "") || /numbers in the claim/.test(l.question ?? "")).reason, /30|14/);
+});

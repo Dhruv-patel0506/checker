@@ -1,0 +1,1 @@
+Billing disagreements below $250 and login resets start with Tier-1 support, and suspected leaked credentials need an email to security@company.example within 2 hours. For outages under 5% of accounts, our automated failover usually restores service before a human engineer ever reviews the alert.

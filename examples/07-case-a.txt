@@ -1,0 +1,1 @@
+If an outage hits over 5% of active users, P1 Engineering is paged automatically and aims to acknowledge within 30 minutes. Standard accounts get email help in one business day, whereas Annual Plus customers can use a dedicated Slack channel and call in 24/7. Any feature request you share goes on the roadmap backlog, though there's no promised ship date.

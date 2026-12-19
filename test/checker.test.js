@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checkAnswer, splitUnits, stem } from "../src/checker.js";
+import { checkAnswer, splitUnits, stem, quantities, normalise } from "../src/checker.js";
 
 const read = (f) => readFileSync(new URL(`../examples/${f}`, import.meta.url), "utf8");
 const policy = read("policy.txt");
@@ -263,4 +263,17 @@ test("KNOWN LIMITATION: one swapped word in a long claim is tolerated (return la
 test("paraphrase: weeks are not converted to days (two weeks vs 10 business days must not become a false contradiction)", () => {
   const ref = "Warranty repairs take 10 business days from the date we receive the device.";
   assert.notEqual(checkAnswer(ref, "Warranty repairs take about two weeks.").claims[0].verdict, "contradicted");
+});
+
+// ---- Found with the owner's support-policy cases (examples/07..09) ----------------------------
+
+test("splitter: a second verb phrase is not cut into a subject-less stub ('is paged and aims to acknowledge')", () => {
+  assert.equal(splitUnits("P1 Engineering is paged automatically and aims to acknowledge within 30 minutes").length, 1);
+  // a second clause with its own subject is still split
+  assert.equal(splitUnits("Sale items cannot be returned and refunds arrive within five days").length, 2);
+});
+
+test("normalise: \"there's\" is 'there is', and a product name like P1 is not the number 1", () => {
+  assert.equal(quantities(normalise("P1 Engineering is paged")).length, 0);
+  assert.ok(!/\bs\b/.test(normalise("there's no promised ship date")));
 });

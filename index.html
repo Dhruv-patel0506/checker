@@ -59,13 +59,21 @@
   .tablewrap { overflow-x: auto; }
   .agents li { margin: 6px 0; font: 0.9rem system-ui, sans-serif; }
   details.plain > summary { cursor: pointer; font: 700 1rem system-ui, sans-serif; }
+  .nlibar { margin-top: 12px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: #fffefb; font: 0.88rem system-ui, sans-serif; }
+  .nlibar label { display: inline; font-weight: 600; }
+  .nlibar progress { width: 160px; height: 10px; vertical-align: middle; margin-left: 8px; }
+  .nlibar .state { color: var(--muted); margin-left: 6px; }
+  .banner { font: 0.9rem system-ui, sans-serif; padding: 8px 12px; border-radius: 6px; background: var(--info-bg); color: var(--info); margin: 0 0 12px; }
+  .banner.warn { background: var(--warn-bg); color: var(--warn); }
+  .nlirow { font: 0.85rem system-ui, sans-serif; color: var(--muted); margin: 6px 0 0; }
+  .spans { font: 0.8rem system-ui, sans-serif; color: var(--muted); }
   .empty { color: var(--muted); font: 0.95rem system-ui, sans-serif; }
 </style>
 </head>
 <body>
 <main>
   <h1>Do the agents agree the document backs this answer?</h1>
-  <p class="lede">Enter one reference document and one AI answer, then press Evaluate. Six agents question each other claim by claim. You get a final answer with the reasons, plus a log of every question that was asked and every reason that was given.</p>
+  <p class="lede">Enter one reference document and one AI answer, then press Evaluate. Six rule-based agents, plus an optional NLI model, question each other claim by claim. You get a final answer with the reasons, plus a log of every question that was asked and every reason that was given.</p>
 
   <form class="entry" id="entry" autocomplete="off">
     <div class="grid">
@@ -84,9 +92,18 @@
         <option value="04-contradicted">4. Contradicted</option>
         <option value="05-off-topic">5. Off topic</option>
         <option value="06-paraphrase-known-miss">6. Known miss (paraphrase)</option>
+        <option value="07-case-a">7. Case A: support policy, paraphrased and grounded</option>
+        <option value="08-case-b">8. Case B: support policy, contradicted</option>
+        <option value="09-case-c">9. Case C: support policy, in between</option>
       </select>
     </div>
-    <p class="note" style="margin-top:10px">Runs in your browser. The agents are rule-based roles, not AI models: no API, no data leaves this page, and the same input always gives the same discussion.</p>
+    <div class="nlibar">
+      <input type="checkbox" id="usenli" checked>
+      <label for="usenli">Also use the local NLI model (about 90 MB, downloaded once into your browser's cache)</label>
+      <progress id="nliprog" max="100" value="0" hidden></progress>
+      <span class="state" id="nlistate" role="status">Not loaded yet. The first Evaluate answers at once with the rules and starts the download in the background; the result is refined when the model is ready.</span>
+    </div>
+    <p class="note" style="margin-top:10px">Runs in your browser: no API key, and your text is never uploaded. Without the NLI model the agents are rule-based roles and the same input always gives the same discussion. The NLI model is a small trained model that cannot override the number, yes/no, direction, who-acts, exception or strong-word guards.</p>
   </form>
 
   <div id="out" aria-live="polite"></div>
@@ -99,7 +116,9 @@
 </main>
 
 <script type="module">
-  import { debate, formatLog, AGENTS } from "./src/agents.js";
+  import { debate, debateWithNli, formatLog, AGENTS, NLI_AGENTS } from "./src/agents.js";
+  import { reviewReport } from "./src/report.js";
+  import { loadBrowserNli } from "./src/nli-browser.js";
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -107,8 +126,14 @@
                   ok: "OK", warn: "Not fully", fail: "No", changed: "Changed", info: "Info", mixed: "Mixed", empty: "Empty" };
   const badge = (k) => `<span class="badge ${k}">${esc(LABEL[k] ?? k)}</span>`;
   let last = null;
+  let runId = 0;
+  let nli = null;          // the loaded model, once ready
+  let nliLoading = null;   // the download promise, started at most once per page visit
+  let nliFailed = null;
+  const SUPPORT_SAMPLES = new Set(["07-case-a", "08-case-b", "09-case-c"]);
+  const pct = (x) => `${Math.round(x * 100)}%`;
 
-  $("agents").innerHTML = AGENTS.map((a) => `<li><b>${esc(a.name)}.</b> ${esc(a.job)} <i>Why: ${esc(a.why)}</i></li>`).join("");
+  $("agents").innerHTML = [...AGENTS, ...NLI_AGENTS].map((a) => `<li><b>${esc(a.name)}.</b> ${esc(a.job)} <i>Why: ${esc(a.why)}</i></li>`).join("");
 
   function renderMessage(m) {
     const cls = `msg ${m.kind} ${m.status ?? ""}`;
@@ -123,11 +148,14 @@
     let html = `<section class="block"><h2>Final answer</h2><div class="final">`;
     html += f.warnings.map((w) => `<p class="headline" role="alert" style="color:var(--bad)">Warning: ${esc(w)}</p>`).join("");
     html += `<p class="headline">${badge(f.overall)} ${esc(f.summary)}</p>`;
+    if (d.nli) html += `<p class="banner">Refined with the NLI model (${esc(d.nli.model)}). It changed ${d.nli.changed} of ${f.claims.length} verdicts. The Skeptic's guards had the last word.</p>`;
     f.claims.forEach((c) => {
       html += `<div class="claimrow ${c.verdict}"><div>${badge(c.verdict)}<strong>${c.n}. ${esc(c.claim)}</strong></div>`;
       if (c.evidence) html += `<p class="ev">Evidence: &ldquo;${esc(c.evidence)}&rdquo;</p>`;
       else if (c.closest) html += `<p class="ev">Nearest clause (does not back it): &ldquo;${esc(c.closest)}&rdquo;</p>`;
-      html += `<p class="why">Reason: ${esc(c.reason)}</p></div>`;
+      html += `<p class="why">Reason: ${esc(c.reason)}</p>`;
+      if (c.nli) html += `<p class="nlirow">NLI: best entailment ${pct(c.nli.entailment)}, contradiction ${pct(c.nli.contradiction)}${c.nli.changed ? ` &middot; <b>changed ${esc(c.nli.changed)}</b>` : " &middot; did not change the verdict"}</p>`;
+      html += `</div>`;
     });
     if (f.omitted.length) html += `<p class="note"><b>Document facts the answer never relies on (informational):</b> ${f.omitted.map((o) => esc(o.fact)).join("; ")}.</p>`;
     html += `<p class="note" style="margin-top:10px">${esc(f.note)}</p></div></section>`;
@@ -143,13 +171,13 @@
     html += `<section class="block"><h2>Questions asked and reasons given (${d.ledger.length})</h2>`;
     if (d.ledger.length === 0) html += `<p class="empty">No agent had to ask a question: nothing in the answer matched the document closely enough to question.</p>`;
     else {
-      html += `<div class="tablewrap"><table><thead><tr><th>#</th><th>Claim</th><th>Asked by</th><th>Question</th><th>Answered by</th><th>Reason given</th><th>Result</th></tr></thead><tbody>`;
+      html += `<div class="tablewrap"><table><thead><tr><th>#</th><th>Claim</th><th>Asked by</th><th>Question</th><th>Answered by</th><th>Clause</th><th>Reason given</th><th>Result</th></tr></thead><tbody>`;
       d.ledger.forEach((q) => {
-        html += `<tr><td>${q.n}</td><td>${q.claim}</td><td>${esc(q.asker)}</td><td>${esc(q.question)}</td><td>${esc(q.answerer)}</td><td>${esc(q.answer)}</td><td>${badge(q.status)}</td></tr>`;
+        html += `<tr><td>${q.n}</td><td>${q.claim}</td><td>${esc(q.asker)}</td><td>${esc(q.question)}</td><td>${esc(q.answerer)}</td><td class="spans">${esc((q.spans ?? []).join(", "))}</td><td>${esc(q.answer)}</td><td>${badge(q.status)}</td></tr>`;
       });
       html += `</tbody></table></div>`;
     }
-    html += `<div class="bar"><button type="button" id="copy">Copy log</button><button type="button" id="dl-txt">Download log (.txt)</button><button type="button" id="dl-json">Download log (.json)</button><span class="note" id="copied" role="status"></span></div></section>`;
+    html += `<div class="bar"><button type="button" id="copy">Copy log</button><button type="button" id="dl-txt">Download log (.txt)</button><button type="button" id="dl-json">Download log (.json)</button><button type="button" id="dl-review">Download review JSON</button><span class="note" id="copied" role="status"></span></div></section>`;
     $("out").innerHTML = html;
 
     const text = () => `Evaluated: ${new Date().toISOString()}\n\n${formatLog(d)}`;
@@ -163,7 +191,39 @@
       catch { $("copied").textContent = "Copy was blocked by the browser. Use Download instead."; }
     };
     $("dl-txt").onclick = () => save("claim-check-log.txt", text(), "text/plain");
+    $("dl-review").onclick = () => save("claim-check-review.json", JSON.stringify(reviewReport(d, { caseId: $("sample").value ? $("sample").value.replace(/^\d+-/, "").replace("-", "_") : "case" }), null, 2), "application/json");
     $("dl-json").onclick = () => save("claim-check-log.json", JSON.stringify({ evaluatedAt: new Date().toISOString(), reference: $("ref").value, answer: $("ans").value, final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2), "application/json");
+  }
+
+  const setState = (text, percent = null) => {
+    $("nlistate").textContent = text;
+    const p = $("nliprog");
+    p.hidden = percent === null;
+    if (percent !== null) p.value = percent;
+  };
+
+  // Starts the model download once. It runs in the background: nothing waits for it.
+  function startNli() {
+    if (nli || nliLoading || nliFailed) return nliLoading;
+    nliLoading = loadBrowserNli(({ percent, note }) => setState(`NLI model: ${note}`, percent))
+      .then((m) => { nli = m; setState("NLI model ready (cached in this browser)."); return m; })
+      .catch((err) => { nliFailed = err; setState(`NLI model could not be loaded (${err.message}). The rules-only answer stands.`); return null; });
+    return nliLoading;
+  }
+
+  async function refineWithNli(ref, ans, id) {
+    const model = await startNli();
+    if (!model || id !== runId) return;
+    try {
+      setState("NLI model ready. Reading the claims with it...");
+      const d = await debateWithNli(ref, ans, model);
+      if (id !== runId) return;
+      last = d;
+      render(d);
+      setState("NLI model ready (cached in this browser).");
+    } catch (err) {
+      setState(`NLI step failed (${err.message}). The rules-only answer stands.`);
+    }
   }
 
   function evaluate() {
@@ -172,9 +232,14 @@
       $("out").innerHTML = `<section class="block"><p class="final headline" role="alert">Enter both a reference document and an answer, then press Evaluate.</p></section>`;
       return;
     }
-    last = debate(ref, ans);
+    const id = ++runId;
+    last = debate(ref, ans);        // rules first, at once
     render(last);
     $("out").scrollIntoView({ behavior: "smooth", block: "start" });
+    if ($("usenli").checked) {
+      if (!nli) $("out").insertAdjacentHTML("afterbegin", `<p class="banner warn" id="pending">Rules-only result. The NLI model is loading in the background and will refine this result when it is ready.</p>`);
+      refineWithNli(ref, ans, id).then(() => document.getElementById("pending")?.remove());
+    }
   }
 
   $("entry").addEventListener("submit", (e) => { e.preventDefault(); evaluate(); });
@@ -182,7 +247,8 @@
   $("sample").addEventListener("change", async (e) => {
     if (!e.target.value) return;
     try {
-      const [ref, ans] = await Promise.all(["examples/policy.txt", `examples/${e.target.value}.txt`].map((p) =>
+      const policy = SUPPORT_SAMPLES.has(e.target.value) ? "examples/support-policy.txt" : "examples/policy.txt";
+      const [ref, ans] = await Promise.all([policy, `examples/${e.target.value}.txt`].map((p) =>
         fetch(p).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${p}: HTTP ${r.status}`))))));
       $("ref").value = ref.trim(); $("ans").value = ans.trim();
     } catch (err) {

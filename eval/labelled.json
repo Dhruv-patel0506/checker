@@ -24,6 +24,10 @@
     "booking": {
       "file": "policy-booking.txt",
       "set": "heldout"
+    },
+    "support": {
+      "file": "../examples/support-policy.txt",
+      "set": "heldout"
     }
   },
   "cases": [
@@ -846,6 +850,40 @@
       "kind": "invented",
       "answer": "The studio charges a late fee of $10 for guests who arrive 15 minutes late.",
       "expect": "unsupported"
+    },
+    {
+      "id": "x01",
+      "policy": "support",
+      "kind": "user-supplied: case A (supported, paraphrased)",
+      "answer": "If an outage hits over 5% of active users, P1 Engineering is paged automatically and aims to acknowledge within 30 minutes. Standard accounts get email help in one business day, whereas Annual Plus customers can use a dedicated Slack channel and call in 24/7. Any feature request you share goes on the roadmap backlog, though there's no promised ship date.",
+      "expect": [
+        "supported",
+        "supported",
+        "supported"
+      ]
+    },
+    {
+      "id": "x02",
+      "policy": "support",
+      "kind": "user-supplied: case B (contradicted)",
+      "answer": "Tier-1 agents can refund billing disputes up to $1,000 on the spot, and P1 Engineering guarantees a full root-cause fix within 30 minutes for any outage. Security incidents should be posted in your dedicated Slack channel within 24 hours, and feature requests are scheduled for the next quarterly release.",
+      "expect": [
+        "contradicted",
+        "contradicted",
+        "contradicted",
+        "contradicted"
+      ]
+    },
+    {
+      "id": "x03",
+      "policy": "support",
+      "kind": "user-supplied: case C (in between)",
+      "answer": "Billing disagreements below $250 and login resets start with Tier-1 support, and suspected leaked credentials need an email to security@company.example within 2 hours. For outages under 5% of accounts, our automated failover usually restores service before a human engineer ever reviews the alert.",
+      "expect": [
+        "supported",
+        "supported",
+        "unsupported"
+      ]
     }
   ],
   "known_misses": [
@@ -890,6 +928,7 @@
     "t13",
     "t14",
     "t15",
+    "t20",
     "u1",
     "u2",
     "u3",
@@ -902,7 +941,10 @@
     "w18",
     "w21",
     "w24",
-    "w26"
+    "w26",
+    "x01",
+    "x02",
+    "x03"
   ],
   "known_misses_note": "Case ids the checker currently gets wrong. Frozen from the first run so a change in the checker cannot move the numbers silently. When you improve the checker, remove ids here and update the README numbers. Never edit a label to fit the output."
 }

@@ -3,6 +3,7 @@
 //   node src/cli.js <reference.txt> <answer.txt> [--json] [--trace]
 //   node src/cli.js <reference.txt> <answer.txt> --agents [--json]
 //                                     agent discussion: who asked what, and the reasons given
+//   node src/cli.js <ref> <ans> --review=case_a   the review JSON: per claim, the log of every question, spans and reason
 //   node src/cli.js --demo            run every example in examples/
 // NLI layer (optional, off the critical path): on the first run the model download starts in the
 // background and this run uses the rule-based checks; later runs use the model. --nli=off (or
@@ -13,7 +14,8 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkAnswer, STAGES } from "./checker.js";
-import { debate, formatLog } from "./agents.js";
+import { debate, debateWithNli, formatLog } from "./agents.js";
+import { reviewReport } from "./report.js";
 import { analyse } from "./checker.js";
 import { prepareNli, refine } from "./nli.js";
 import { makeArbiter } from "./arbiter.js";
@@ -82,14 +84,20 @@ else {
     }
   };
   const trace = args.includes("--trace");
-  if (args.includes("--agents")) {
-    const d = debate(read(files[0]), read(files[1]));
-    console.log(args.includes("--json") ? JSON.stringify({ final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2) : formatLog(d));
+  const mode = args.includes("--nli=off") || args.includes("--no-nli") || process.env.CHECKER_NLI === "off" ? "off" : "auto";
+  const review = args.find((a) => a.startsWith("--review"));
+  if (args.includes("--agents") || review) {
+    const { nli, note } = await prepareNli({ mode });
+    if (note) console.error(note);
+    const d = nli ? await debateWithNli(read(files[0]), read(files[1]), nli, { arbiter: makeArbiter() }) : debate(read(files[0]), read(files[1]));
+    if (review) {
+      const id = review.split("=")[1] ?? "case";
+      console.log(JSON.stringify(reviewReport(d, { caseId: id }), null, 2));
+    } else console.log(args.includes("--json") ? JSON.stringify({ final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2) : formatLog(d));
     process.exit(0);
   }
   const bundle = analyse(read(files[0]), read(files[1]));
   let result = bundle.result;
-  const mode = args.includes("--nli=off") || args.includes("--no-nli") || process.env.CHECKER_NLI === "off" ? "off" : "auto";
   const { nli, note } = await prepareNli({ mode });
   if (note) console.error(note); // stderr, so --json output stays clean
   if (nli) result = await refine(bundle, nli, { arbiter: makeArbiter() });
