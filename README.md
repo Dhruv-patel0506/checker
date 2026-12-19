@@ -212,6 +212,29 @@ looked at and the reason. `--agents` includes the NLI round when the model is re
 policy spans, why each confidence and route came out as they did, and every question asked. Real outputs for the three support-policy cases are in `examples/output/`
 (see `docs/support-cases.md`).
 
+## How it was built (which AI did what)
+
+Three AI tools were used, each for a different job. This is who contributed what, as I understand it; I did not see
+how the first two produced their material, only what they handed over.
+
+| Stage | Tool | What it did |
+| --- | --- | --- |
+| Working method | ChatGPT | Created the `skills/`, `grills/` and `prompts/` folders: the method and the questions used to challenge the design |
+| How to solve it | Gemini | The idea and insights: check numbers and rules first, add a local entailment (NLI) model for meaning, and have agents cross-question each other with a decision log per claim |
+| Model and harness design | Gemini | The layered design settled before deploying to Vercel: rules, a small local NLI model sized for a 6 GB GPU, and an optional Ollama judge for disagreements only |
+| Test material | Gemini | The three sample cases (A, B, C) and the expected answer key (`examples/07` to `09`, `docs/support-cases.md`) |
+| Design and code | Claude Code | Everything else in this repo: the checker, agents and their log, NLI layer and background download, review JSON, web page, tests, and the labelled evaluation set and scorer |
+| Review | Claude Code | Reviewer agents (Evidence, Simplicity, Test) attacked the first version; findings are in `docs/review-log.md` |
+| Measuring | Claude Code | Each change was run on the hand-labelled set and kept only if it helped; the ones that did not are written up in `docs/paraphrase-work.md` and `docs/support-cases.md` |
+| Deployment | Claude Code | Deployed the static page to Vercel and made it public |
+
+Grok was considered as an outside reviewer and rejected as a dependency (it needs an API key and is not
+deterministic), so it is not part of the project. The agents inside the checker are rule-based roles, not AI models;
+the only trained model is the optional small NLI model.
+
+Rules I held the work to: labels are written by hand before the checker runs and never edited to fit its output, and every
+number reported here includes the cases it still gets wrong.
+
 ## One thing I'd change
 
 Make the entailment model the default and the word-overlap rules the guard rails around it. The NLI layer above shows
