@@ -10,7 +10,8 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 27 tests (Node 18+; nothing to install)
+npm test         # 30 tests (Node 18+; nothing to install)
+npm run eval     # scores the checker against 55 hand-labelled answers
 ```
 
 Check your own files:
@@ -74,6 +75,36 @@ The build used the role prompts in `prompts/` and the gates in `grills/`. After 
 separate reviewer agents (Evidence, Simplicity, Test) tried to break it, about 90 adversarial answers in
 all. What they found, and what was fixed or left alone, is in [`docs/review-log.md`](docs/review-log.md).
 
+## How well does it work? (`npm run eval`)
+
+55 answers over three policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
+Labels are never edited to fit the output. Two of the policies were used while building; the third (`trial`) was
+not looked at until the first run. After seeing its results I made no changes to the checker.
+
+| Measure | Result |
+| --- | --- |
+| Exact verdict matches a human label (5 labels, strict) | 33 of 58 claims (57%). Dev policies 19/36, held-out policy 14/22 |
+| Claims that should be flagged and were (not marked `supported`) | 31 of 32 |
+| Claims that are fine and were trusted (`supported`) | 14 of 26 |
+
+Read this as: **it is cautious.** It missed one wrong claim (the "you ship / we receive" role swap), but it sends
+12 correct claims to human review that did not need it. Numbers, direction words and off-topic claims were
+right every time (10/10, 2/2, 2/2); paraphrase and "contradiction in different words" were weak.
+
+Why it flags correct claims (all in `eval/run.js` output, with the reason for each):
+- A harmless word is missing from the clause ("fee", "extra", "each", "ship", "go back"): the paraphrase limit.
+- The key-word rule is too eager: "Returned items must be unused" is `partial` because "returned" is in another clause.
+- Dropped "only" / "unless" / "except" and strong words like "every" cap a consistent claim at `partial`.
+- Two plain bugs I found and did not fix: "14 days **after** delivery" is matched to the refund clause and called
+  `contradicted` (r02), and a clause containing "will **not** be charged" makes "you can cancel at any time" look
+  negated (s03), because the splitter keeps "and you will not be charged again" in one piece.
+
+What I'd fix first, in order: stop treating `after` / `within` as ordinary overlap words (r02), scope negation to
+the part of the clause the claim is about (s03), and require the key-word rule to fire only when the missing word
+is rarer than the words it did match (r03, t03).
+
+The miss list is frozen in a test, so the numbers cannot drift silently when the checker changes.
+
 ## Where it gets it wrong
 
 These are real, tested or reproduced, and mostly inherent to matching words instead of meaning.
@@ -89,8 +120,9 @@ These are real, tested or reproduced, and mostly inherent to matching words inst
   Any other antonym slips through.
 - **Ties** between equally good clauses go to the one containing the claim's numbers, otherwise the first.
 - **Sentence splitting is simple.** Abbreviations such as "e.g." can split a claim.
-- **Tuning risk.** I wrote the examples and the checker together. The reviewer round found problems I hadn't
-  seen, so expect more. Treat verdicts as a triage aid for a human, not a ruling.
+- **Tuning risk.** I wrote the examples and the checker together, and the reviewer round found problems I
+  hadn't seen. The labelled set above is the check on that: 57% strict, 78% on the trust decision. Treat verdicts
+  as a triage aid for a human, not a ruling.
 
 ## One thing I'd change
 
@@ -106,7 +138,8 @@ src/checker.js   the checker (pure functions, shared by CLI, tests and page)
 src/cli.js       command line
 index.html       static page (Vercel serves the repo root)
 examples/        policy.txt and the answer cases
-test/            checker + CLI tests (node:test)
+test/            checker, CLI and eval tests (node:test)
+eval/            55 hand-labelled answers, 3 policies, and the scorer (npm run eval)
 skills/ grills/ prompts/   the working method used to build and review this
 docs/review-log.md         challenges raised by reviewers and what was done
 ```

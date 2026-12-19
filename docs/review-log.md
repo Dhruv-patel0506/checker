@@ -53,6 +53,14 @@ Builder) answered each finding: fix, or document with a reason. Reproductions ar
 | `--json` ignored `--trace` | Fixed: trace only with `--trace` |
 | `node --test <dir>` fails on Node 22 | `npm test` uses `node --test` with no argument. README says to use `npm test` |
 
+## Labelled evaluation (after the review round)
+
+Written to answer "did you check your own work?" with a number. 55 hand-labelled answers over three policies,
+labels fixed before the first run. First run: 33 of 58 claims exactly right (57%), 31 of 32 wrong claims
+flagged, 14 of 26 correct claims trusted. Only one dangerous miss (the pronoun swap), 12 false alarms. Two plain
+bugs surfaced (r02, s03). **Not fixed**: I did not tune on this set, so the held-out policy stays honest.
+Details and the fix order are in the README.
+
 ## Still open (said plainly)
 
 Paraphrase, pronoun swaps, unit conversion, modality, multi-clause claims. See "Where it gets it wrong" in the README.

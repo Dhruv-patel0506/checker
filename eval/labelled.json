@@ -1,0 +1,441 @@
+{
+  "about": "Hand-labelled cases. Labels are what a careful human reader would say about each claim against the policy, written BEFORE running the checker and never edited to fit its output. 'off_topic' and 'unsupported' are scored as the same answer ('no evidence found'). 'dev' policies were used while building; 'heldout' policies were never looked at while tuning.",
+  "policies": {
+    "returns": {
+      "file": "../examples/policy.txt",
+      "set": "dev"
+    },
+    "subscription": {
+      "file": "policy-subscription.txt",
+      "set": "dev"
+    },
+    "trial": {
+      "file": "policy-trial.txt",
+      "set": "heldout"
+    }
+  },
+  "cases": [
+    {
+      "id": "r01",
+      "policy": "returns",
+      "kind": "exact",
+      "answer": "Items can be returned within 14 days of delivery.",
+      "expect": "supported"
+    },
+    {
+      "id": "r02",
+      "policy": "returns",
+      "kind": "paraphrase",
+      "answer": "You have 14 days after delivery to return an item for a full refund.",
+      "expect": "supported"
+    },
+    {
+      "id": "r03",
+      "policy": "returns",
+      "kind": "exact",
+      "answer": "Returned items must be unused and in their original packaging.",
+      "expect": "supported"
+    },
+    {
+      "id": "r04",
+      "policy": "returns",
+      "kind": "paraphrase",
+      "answer": "Refunds go back to the original payment method.",
+      "expect": "supported"
+    },
+    {
+      "id": "r05",
+      "policy": "returns",
+      "kind": "exact",
+      "answer": "Return shipping costs $6.",
+      "expect": "supported"
+    },
+    {
+      "id": "r06",
+      "policy": "returns",
+      "kind": "number",
+      "answer": "Return shipping costs $10.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r07",
+      "policy": "returns",
+      "kind": "contradiction",
+      "answer": "Return shipping is free.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r08",
+      "policy": "returns",
+      "kind": "negation",
+      "answer": "Gift cards can be returned for a refund.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r09",
+      "policy": "returns",
+      "kind": "negation",
+      "answer": "Sale items can be returned.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r10",
+      "policy": "returns",
+      "kind": "number",
+      "answer": "Standard shipping is free for orders over $75.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r11",
+      "policy": "returns",
+      "kind": "invented",
+      "answer": "You can exchange an item for a different size at no cost.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "r12",
+      "policy": "returns",
+      "kind": "offtopic",
+      "answer": "The company was founded in 2010 in Berlin.",
+      "expect": "off_topic"
+    },
+    {
+      "id": "r13",
+      "policy": "returns",
+      "kind": "exact",
+      "answer": "Refunds are issued within 5 to 7 business days after we receive the item.",
+      "expect": "supported"
+    },
+    {
+      "id": "r14",
+      "policy": "returns",
+      "kind": "number",
+      "answer": "Refunds are issued within 3 business days.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r15",
+      "policy": "returns",
+      "kind": "paraphrase",
+      "answer": "Orders over $50 ship for free.",
+      "expect": "supported"
+    },
+    {
+      "id": "r16",
+      "policy": "returns",
+      "kind": "exact",
+      "answer": "The return shipping fee is deducted from your refund.",
+      "expect": "supported"
+    },
+    {
+      "id": "r17",
+      "policy": "returns",
+      "kind": "multi",
+      "answer": "Items must be returned within 14 days, and gift cards are non-refundable.",
+      "expect": [
+        "supported",
+        "supported"
+      ]
+    },
+    {
+      "id": "r18",
+      "policy": "returns",
+      "kind": "direction",
+      "answer": "Standard shipping is free for orders under $50.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r19",
+      "policy": "returns",
+      "kind": "direction",
+      "answer": "Items can be returned within 14 days of delivery for a partial refund.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r20",
+      "policy": "returns",
+      "kind": "role-swap",
+      "answer": "Refunds are issued within 5 to 7 business days after you ship the item.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s01",
+      "policy": "subscription",
+      "kind": "exact",
+      "answer": "Subscriptions renew automatically every month.",
+      "expect": "supported"
+    },
+    {
+      "id": "s02",
+      "policy": "subscription",
+      "kind": "contradiction",
+      "answer": "Subscriptions renew automatically every year.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s03",
+      "policy": "subscription",
+      "kind": "exact",
+      "answer": "You can cancel at any time before the renewal date.",
+      "expect": "supported"
+    },
+    {
+      "id": "s04",
+      "policy": "subscription",
+      "kind": "exception",
+      "answer": "The Basic plan includes API access.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s05",
+      "policy": "subscription",
+      "kind": "inference",
+      "answer": "The Pro plan includes API access.",
+      "expect": "supported"
+    },
+    {
+      "id": "s06",
+      "policy": "subscription",
+      "kind": "exact",
+      "answer": "Data is kept for 90 days after cancellation.",
+      "expect": "supported"
+    },
+    {
+      "id": "s07",
+      "policy": "subscription",
+      "kind": "number",
+      "answer": "Data is kept for 30 days after cancellation.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s08",
+      "policy": "subscription",
+      "kind": "contradiction",
+      "answer": "Data is deleted immediately after cancellation.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s09",
+      "policy": "subscription",
+      "kind": "exception",
+      "answer": "Refunds are available within 30 days of purchase.",
+      "expect": "partial"
+    },
+    {
+      "id": "s10",
+      "policy": "subscription",
+      "kind": "number",
+      "answer": "Refunds are available within 60 days of purchase.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s11",
+      "policy": "subscription",
+      "kind": "exception",
+      "answer": "Refunds are available even if the account was used.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "s12",
+      "policy": "subscription",
+      "kind": "invented",
+      "answer": "You can pause your subscription for up to three months.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "s13",
+      "policy": "subscription",
+      "kind": "offtopic",
+      "answer": "Our offices are closed on public holidays.",
+      "expect": "off_topic"
+    },
+    {
+      "id": "s14",
+      "policy": "subscription",
+      "kind": "paraphrase",
+      "answer": "If you cancel before the renewal date, you will not be charged again.",
+      "expect": "supported"
+    },
+    {
+      "id": "s15",
+      "policy": "subscription",
+      "kind": "contradiction",
+      "answer": "You will be charged again after you cancel.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t01",
+      "policy": "trial",
+      "kind": "exact",
+      "answer": "Free trials last 14 days.",
+      "expect": "supported"
+    },
+    {
+      "id": "t02",
+      "policy": "trial",
+      "kind": "number",
+      "answer": "Free trials last 30 days.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t03",
+      "policy": "trial",
+      "kind": "exact",
+      "answer": "A credit card is required to start a free trial.",
+      "expect": "supported"
+    },
+    {
+      "id": "t04",
+      "policy": "trial",
+      "kind": "negation",
+      "answer": "No credit card is needed for the free trial.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t05",
+      "policy": "trial",
+      "kind": "exact",
+      "answer": "After the trial you are charged $12 per month.",
+      "expect": "supported"
+    },
+    {
+      "id": "t06",
+      "policy": "trial",
+      "kind": "number",
+      "answer": "After the trial you are charged $15 per month.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t07",
+      "policy": "trial",
+      "kind": "exact",
+      "answer": "Annual plans cost $120 per year.",
+      "expect": "supported"
+    },
+    {
+      "id": "t08",
+      "policy": "trial",
+      "kind": "number",
+      "answer": "Annual plans cost $100 per year.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t09",
+      "policy": "trial",
+      "kind": "exact",
+      "answer": "Team plans support up to 10 users.",
+      "expect": "supported"
+    },
+    {
+      "id": "t10",
+      "policy": "trial",
+      "kind": "number",
+      "answer": "Team plans support up to 25 users.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t11",
+      "policy": "trial",
+      "kind": "paraphrase",
+      "answer": "Extra users cost $5 per month each.",
+      "expect": "supported"
+    },
+    {
+      "id": "t12",
+      "policy": "trial",
+      "kind": "invented",
+      "answer": "Support is available by phone.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "t13",
+      "policy": "trial",
+      "kind": "contradiction",
+      "answer": "Support is available 24 hours a day, every day.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t14",
+      "policy": "trial",
+      "kind": "contradiction",
+      "answer": "Premium support is included with every plan.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t15",
+      "policy": "trial",
+      "kind": "exact",
+      "answer": "Premium support is included with the Pro plan.",
+      "expect": "supported"
+    },
+    {
+      "id": "t16",
+      "policy": "trial",
+      "kind": "invented",
+      "answer": "We offer a student discount.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "t17",
+      "policy": "trial",
+      "kind": "multi",
+      "answer": "The trial lasts 14 days and you are then charged $12 per month unless you cancel.",
+      "expect": [
+        "supported",
+        "supported"
+      ]
+    },
+    {
+      "id": "t18",
+      "policy": "trial",
+      "kind": "paraphrase",
+      "answer": "Annual plans save you two months.",
+      "expect": "supported"
+    },
+    {
+      "id": "t19",
+      "policy": "trial",
+      "kind": "number",
+      "answer": "Annual plans save you three months.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "t20",
+      "policy": "trial",
+      "kind": "multi",
+      "answer": "Free trials last 14 days and never require a credit card.",
+      "expect": [
+        "supported",
+        "contradicted"
+      ]
+    }
+  ],
+  "known_misses": [
+    "r02",
+    "r03",
+    "r04",
+    "r07",
+    "r08",
+    "r15",
+    "r16",
+    "r20",
+    "s01",
+    "s02",
+    "s03",
+    "s04",
+    "s05",
+    "s08",
+    "s11",
+    "s12",
+    "s15",
+    "t03",
+    "t04",
+    "t05",
+    "t11",
+    "t12",
+    "t13",
+    "t14",
+    "t15"
+  ],
+  "known_misses_note": "Case ids the checker currently gets wrong. Frozen from the first run so a change in the checker cannot move the numbers silently. When you improve the checker, remove ids here and update the README numbers. Never edit a label to fit the output."
+}

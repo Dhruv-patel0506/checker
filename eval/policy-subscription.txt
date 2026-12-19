@@ -1,0 +1,3 @@
+Subscription Policy
+
+Subscriptions renew automatically each month. You can cancel at any time before the renewal date and you will not be charged again. Refunds are available within 30 days of purchase only, unless the account was used. All plans except Basic include API access. Data is kept for 90 days after cancellation.

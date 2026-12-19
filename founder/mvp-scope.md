@@ -20,7 +20,7 @@ Assumption: the evidence below comes from this session: a fresh clone of origin/
 | Omitted facts list | Should have | Stretch in the brief. Noisy, so it is labelled informational |
 | "Where it gets it wrong" note and "one thing I'd change" | Should have | Graders read for both |
 | Vercel page | Should have | You asked for hosting. The CLI already satisfies the brief |
-| Labelled evaluation set with an accuracy number | Should have | Not built yet. See section 6 |
+| Labelled evaluation set with an accuracy number | Should have | Built: 55 answers, `npm run eval`. First run 57% strict, 78% on the trust decision |
 | Entailment model | Won't have | Needs a download, breaks determinism and the one-command rule |
 | Synonyms, unit conversion, pronoun roles | Won't have | Each is a rabbit hole. Document, don't fix |
 | API endpoint, accounts, database, history | Won't have | No reader benefits |
@@ -76,7 +76,7 @@ Gates are from `grills/normal-build-grill.md`.
 Where we are lacking, ranked by risk:
 
 1. **Hosting is not usable yet.** The deploy is READY, but Vercel sign-in protection is on, so a grader without your account cannot open it. I also could not open the live URL from this session because the network policy blocks the host. Until that is fixed, nobody has seen the live page.
-2. **No measured accuracy.** We have 10 regression tests and 6 examples. We do not have a labelled set with a score like "38 of 45 correct, 4 dangerous misses". The reviewers' 90 answers are in scratch files, not in the repo. Add `examples/labelled.json` and `npm run eval`. About 25 minutes.
+2. **Accuracy is measured now, and it is modest.** `npm run eval`: 33 of 58 claims exactly right (57%), 31 of 32 wrong claims flagged, 14 of 26 correct claims trusted. One dangerous miss, 12 false alarms, two plain bugs (r02, s03) left unfixed on purpose so the held-out policy stays honest.
 3. **The brief says "Use Codex to build it."** The first step (skills, grills, prompts) was done in Codex, but the code was built and reviewed in Claude Code. Say so in the submission note, or the grader may read it as a miss.
 4. **One dangerous miss is open.** A role swap ("you ship" vs "we receive") is marked supported. It is documented and pinned by a test, which is honest, but it is the kind of miss the task is about.
 5. **Tuning risk.** The 75% and 40% thresholds were chosen by judgement on cases I wrote. The reviewers found problems I had not, so expect more.
@@ -94,6 +94,6 @@ Must work:
 - [x] README has run command, limitations and one thing I'd change
 - [ ] Vercel link opens without a login
 - [ ] Live page verified from a clean browser
-- [ ] A labelled set with an accuracy number
+- [x] A labelled set with an accuracy number (57% strict, 78% trust decision)
 
 Test with the first 10 reviewers: can they say, in one sentence, why claim 2 of example 03 is only "partial"?
