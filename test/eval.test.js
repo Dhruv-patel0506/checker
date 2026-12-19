@@ -19,7 +19,7 @@ test("eval: the misses are exactly the known, documented ones (no silent drift i
   );
 });
 
-test("eval: the only 'dangerous' mistakes (a wrong claim marked supported) are the documented role swaps", () => {
+test("eval: no wrong claim in the labelled set is marked supported", () => {
   const dangerous = r.failures.filter((f) => f.kind === "dangerous");
-  assert.deepEqual(dangerous.map((f) => f.id).sort(), ["r21", "r22"]);
+  assert.deepEqual(dangerous.map((f) => f.id), []);
 });

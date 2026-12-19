@@ -316,6 +316,20 @@ function anchorClause(found, claimContent, claimQs, ref) {
   return { top, anchor };
 }
 
+// Which side the sentence says does things: the customer ("you", "customers") or the
+// company ("we", "I", "the company"). Possessives and objects (your, our, us, me) are
+// ignored on purpose, and so is any sentence that names neither side.
+const CUSTOMER_SIDE = new Set(["you", "customer", "customers", "buyer", "buyers", "shopper", "shoppers", "user", "users"]);
+const COMPANY_SIDE = new Set(["we", "i", "company", "store", "seller", "retailer", "merchant"]);
+function actorsIn(normalised) {
+  const out = new Set();
+  for (const w of words(normalised)) {
+    if (CUSTOMER_SIDE.has(w)) out.add("customer");
+    else if (COMPANY_SIDE.has(w)) out.add("company");
+  }
+  return out;
+}
+
 // --------------------------------------------------------------------- Skeptic
 
 // Each check returns {check, status: ok|warn|fail, note}. "fail" = the document says otherwise.
@@ -376,6 +390,22 @@ function skeptic(claimNorm, claimQs, evidence, missingKeyWord) {
     check: "direction",
     status: flips.length ? (cancels ? "warn" : "fail") : "ok",
     note: flips.length ? flips.join("; ") : "no opposite direction words",
+  });
+
+  // 3b. Who acts: "after YOU mail the item" vs "after WE receive the item". The two sides
+  //     reuse the same words but swap who does the thing, which word overlap cannot see.
+  //     Only subject-like words count (you, we, I, customers, the company; not your, our, us).
+  //     The check fires only when the two sides name different actors and share none, so
+  //     "we refund you" is not flagged against "we receive it".
+  const claimActors = actorsIn(claimNorm);
+  const evidenceActors = actorsIn(evidence.norm);
+  const actorClash = claimActors.size > 0 && evidenceActors.size > 0 && ![...claimActors].some((a) => evidenceActors.has(a));
+  checks.push({
+    check: "who acts",
+    status: actorClash ? "warn" : "ok",
+    note: actorClash
+      ? `answer has the ${[...claimActors].join("/")} doing it, the cited clause has the ${[...evidenceActors].join("/")}; who does the action may be swapped`
+      : "no change in who does the action",
   });
 
   // 4. Exceptions: the document attaches a condition the answer drops.

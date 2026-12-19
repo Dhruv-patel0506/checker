@@ -421,7 +421,7 @@
       "id": "u1",
       "policy": "refund_v24",
       "kind": "user-supplied: supported (paraphrase, conditions, numbers)",
-      "answer": "If your hardware arrived dead on arrival, you're covered for a free return label for up to a year. Otherwise, unopened standard items can be sent back within 30 days of delivery\u2014though you'll cover return postage unless we shipped the wrong thing. Once the warehouse checks it, expect the money back on your original card or account in 5 to 7 business days.",
+      "answer": "If your hardware arrived dead on arrival, you're covered for a free return label for up to a year. Otherwise, unopened standard items can be sent back within 30 days of delivery—though you'll cover return postage unless we shipped the wrong thing. Once the warehouse checks it, expect the money back on your original card or account in 5 to 7 business days.",
       "expect": [
         "supported",
         "supported",
@@ -433,7 +433,7 @@
       "id": "u2",
       "policy": "refund_v24",
       "kind": "user-supplied: unsupported (hallucinations, drift)",
-      "answer": "You have 60 days from the order date to return any item for store credit, even if opened. Digital licenses can be refunded within 14 days if unused, and we automatically waive warehouse inspection for VIP members so refunds clear in 24 hours. For transit damage, just call support within 7 days\u2014no photos needed.",
+      "answer": "You have 60 days from the order date to return any item for store credit, even if opened. Digital licenses can be refunded within 14 days if unused, and we automatically waive warehouse inspection for VIP members so refunds clear in 24 hours. For transit damage, just call support within 7 days—no photos needed.",
       "expect": [
         "contradicted",
         "contradicted",
@@ -632,6 +632,34 @@
       "kind": "role-swap",
       "answer": "Refunds are issued to the original payment method within 5 to 7 business days after you drop off the item.",
       "expect": "contradicted"
+    },
+    {
+      "id": "w24",
+      "policy": "warranty",
+      "kind": "role-swap",
+      "answer": "We pay shipping to send a device in for repair.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w25",
+      "policy": "warranty",
+      "kind": "role-swap-control",
+      "answer": "Customers pay shipping to send a device in for repair.",
+      "expect": "supported"
+    },
+    {
+      "id": "w26",
+      "policy": "warranty",
+      "kind": "role-swap",
+      "answer": "Warranty repairs take 10 business days from the date you receive the device.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w27",
+      "policy": "warranty",
+      "kind": "role-swap-control",
+      "answer": "Warranty repairs take 10 business days from the date we receive the device.",
+      "expect": "supported"
     }
   ],
   "known_misses": [
@@ -669,7 +697,9 @@
     "w10",
     "w17",
     "w18",
-    "w21"
+    "w21",
+    "w24",
+    "w26"
   ],
   "known_misses_note": "Case ids the checker currently gets wrong. Frozen from the first run so a change in the checker cannot move the numbers silently. When you improve the checker, remove ids here and update the README numbers. Never edit a label to fit the output."
 }

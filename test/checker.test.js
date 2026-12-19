@@ -147,16 +147,38 @@ test("review: the 'supported' wording never claims the answer is true", () => {
   assert.match(c.reason, /not proof/);
 });
 
-// ---- Known limitation 2: pronoun/role swap is invisible to word overlap --------
+// ---- Role swaps: who does the action ---------------------------------------------------
 
-test("KNOWN LIMITATION: swapping who acts is still marked supported when the new words appear nowhere else in the policy", () => {
-  // "after you mail the item" vs "after we receive the item". Pronouns are ignored, so this is a real,
-  // dangerous miss. ("after you ship the item" is only caught by accident: "ship" happens to match "shipping"
-  // elsewhere in the policy and trips the key-word rule. That is luck, not detection.)
-  for (const verb of ["mail", "drop off"]) {
+test("who acts: 'after you mail / drop off / ship the item' is no longer trusted (the clause says 'we receive')", () => {
+  for (const verb of ["mail", "drop off", "ship"]) {
     const [c] = checkAnswer(policy, `Refunds are issued to the original payment method within 5 to 7 business days after you ${verb} the item.`).claims;
-    assert.equal(c.verdict, "supported"); // wrong, and documented in the README
+    assert.equal(c.verdict, "partial");
+    // "ship" is stopped earlier by the key-word rule, so its reason names that rule instead.
+    if (verb !== "ship") assert.match(c.reason, /customer doing it, the cited clause has the company/);
   }
+});
+
+test("who acts: customers vs the company is also caught when the clause uses a noun, not a pronoun", () => {
+  const ref = "Customers pay shipping to send a device in for repair; we pay shipping to send it back.";
+  assert.notEqual(checkAnswer(ref, "We pay shipping to send a device in for repair.").claims[0].verdict, "supported");
+  assert.equal(checkAnswer(ref, "Customers pay shipping to send a device in for repair.").claims[0].verdict, "supported");
+});
+
+test("who acts: no false alarm when the answer keeps the same actor, or adds 'you' as the one being refunded", () => {
+  for (const a of [
+    "Refunds are issued to the original payment method within 5 to 7 business days after we receive the item.",
+    "You will get your refund to the original payment method within 5 to 7 business days after we receive the item.",
+  ]) {
+    assert.equal(checkAnswer(policy, a).claims[0].verdict, "supported", a);
+  }
+});
+
+test("KNOWN LIMITATION: a swap is flagged only when the cited clause names a side; a clause with no 'we' or 'you' is not checked", () => {
+  // Nothing to compare against, and treating every unmatched 'you' as a swap would flag harmless wording
+  // ("you will get a refund"). The swap is reported as partial ("may be swapped"), never as contradicted.
+  const ref = "Refunds are issued within 5 days after the item is received.";
+  const [c] = checkAnswer(ref, "Refunds are issued within 5 days after you receive the item.").claims;
+  assert.equal(c.verdict, "supported");
 });
 
 // ---- Splitter fixes found with the owner-supplied samples (docs/user-samples-findings.md) ----

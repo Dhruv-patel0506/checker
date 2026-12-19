@@ -33,10 +33,10 @@ test("agents: every question gets an answer with a reason and a status", () => {
   }
 });
 
-test("agents: a claim that is questioned gets the Skeptic's six questions and the Auditor's three", () => {
+test("agents: a claim that is questioned gets the Skeptic's seven questions and the Auditor's three", () => {
   const d = debate(policy, "Items can be returned within 14 days of delivery for a full refund.");
   const by = (asker) => d.ledger.filter((q) => q.asker === asker).length;
-  assert.equal(by("Skeptic"), 6);
+  assert.equal(by("Skeptic"), 7);
   assert.equal(by("Auditor"), 3);
   assert.equal(by("Rival"), 1);
 });

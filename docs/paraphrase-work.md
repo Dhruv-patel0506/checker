@@ -47,7 +47,8 @@ paraphrases the list does not cover, 3 of 7 were right before and 3 of 7 after.
 **The "wrong claims trusted: 1 to 0" is luck, not a fix.** The role swap "after you ship the item" stopped being
 `supported` only because "ship" now matches "shipping" and trips the key-word rule. "After you mail the item"
 and "after you drop off the item" are still `supported`. They are now in the labelled set (`r21`, `r22`), so the
-evaluation reports **2 dangerous mistakes**, not 0.
+evaluation reported **2 dangerous mistakes**, not 0. (Fixed afterwards by a separate "who acts" check; see
+`docs/role-swap.md`.)
 
 ## Why the rest still fails
 

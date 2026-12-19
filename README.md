@@ -10,7 +10,7 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 53 tests (Node 18+; nothing to install)
+npm test         # 56 tests (Node 18+; nothing to install)
 npm run agents   # agent discussion for one example: who asked what, and the reasons given
 npm run eval     # scores the checker against 58 hand-labelled answers
 ```
@@ -44,7 +44,7 @@ Six agents question each other, claim by claim (`src/agents.js`):
 | Splitter | Cuts the answer into claims | | A verdict only makes sense for one claim |
 | Advocate | Proposes the clause that best backs the claim and argues for it | Is questioned by Rival and Skeptic | A verdict needs a quoted clause |
 | Rival | Asks whether another clause fits better | Asks the Advocate 1 question | The best word overlap can be the wrong clause |
-| Skeptic | Cross-examines the Advocate | Asks 6 yes/no questions: numbers, yes/no, direction words, dropped conditions, strong words, key word | Confident-wrong answers change one detail |
+| Skeptic | Cross-examines the Advocate | Asks 7 yes/no questions: numbers, yes/no, direction words, who acts (we or you), dropped conditions, strong words, key word | Confident-wrong answers change one detail |
 | Judge | Gives the verdict from those answers | Is questioned by the Auditor | One place decides, and it gives a reason |
 | Auditor | Cross-examines the Judge | Asks 3 questions: is a clause cited, is the wording honest, what would change the verdict | Stops the checker sounding surer than its evidence |
 
@@ -112,7 +112,7 @@ all. What they found, and what was fixed or left alone, is in [`docs/review-log.
 
 ## How well does it work? (`npm run eval`)
 
-83 answers over five policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
+87 answers over five policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
 Labels are never edited to fit the output. Two policies were used while building. The others (`trial`; `refund_v24`,
 three hard samples from the project owner; `warranty`, a fresh set written before the paraphrase work) were first
 scored unseen. They have since guided fixes, so they are now partly "seen": the splitter fixes are in
@@ -121,12 +121,11 @@ numbers on the fresh set, is in [`docs/paraphrase-work.md`](docs/paraphrase-work
 
 | Measure | Result |
 | --- | --- |
-| Exact verdict matches a human label (5 labels, strict) | 55 of 93 claims (59%). Dev policies 20/38, later policies 35/55 |
-| Claims that should be flagged and were (not marked `supported`) | 45 of 47 |
-| Claims that are fine and were trusted (`supported`) | 25 of 45 |
+| Exact verdict matches a human label (5 labels, strict) | 57 of 97 claims (59%). Dev policies 20/38, later policies 37/59 |
+| Claims that should be flagged and were (not marked `supported`) | 49 of 49 |
+| Claims that are fine and were trusted (`supported`) | 27 of 47 |
 
-Read this as: **it is cautious.** It marked two wrong claims as supported (both are "who does the action" swaps:
-"after **you** mail the item" vs "after **we** receive it"), and it sends 20 correct claims to human review that did
+Read this as: **it is cautious.** It marked **no** wrong claim as supported, and it sends 20 correct claims to human review that did
 not need it. On the owner's three hard samples it trusted one of the six claims that deserved it. Changed numbers
 are caught 15 of 15 times; paraphrase and "contradiction in different words" are still weak.
 
@@ -152,9 +151,12 @@ These are real, tested or reproduced, and mostly inherent to matching words inst
   shipping, "card or account" = payment method, years written as months). Anything else is not understood:
   "Your refund goes back to the original payment method" is only `partial` (example 06), and on the fresh warranty
   set the list did not help the paraphrases it does not cover. See `docs/paraphrase-work.md`.
-- **Role and pronoun swaps.** "after **you** mail the item" vs "after **we** receive it" is marked `supported`.
-  Pronouns are ignored, and a rule for them would fire on harmless wording. (The variant "after you **ship** the
-  item" is only caught by accident: "ship" happens to match "shipping" elsewhere in the policy.) Pinned in tests.
+- **Role swaps are flagged, not resolved.** "after **you** mail the item" vs "after **we** receive it" used to be
+  `supported`. A "who acts" check now compares the side doing the action (you / customers vs we / the company) and
+  marks a clash `partial` ("who does the action may be swapped"). It is never `contradicted`, because the checker
+  cannot tell a swap from a harmless rewording. It only fires when the cited clause names a side and the answer
+  names a different one and shares none, so "we refund you" is not flagged. It does not fire when the clause names
+  neither side ("received" with no "we"), or when the clause names both sides and the answer names one of them.
 - **One swapped word in a long claim is tolerated.** "free **return** label" vs "free **replacement** label" is
   `supported` against a one-sentence policy: 83% word match clears the 75% bar. Inside a longer policy it is caught
   only by the key-word rule.

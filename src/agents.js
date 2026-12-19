@@ -12,7 +12,7 @@ export const AGENTS = [
   { name: "Splitter", job: "Cuts the answer into single claims.", why: "A verdict only makes sense for one claim at a time." },
   { name: "Advocate", job: "Proposes the document clause that best backs each claim and argues for it.", why: "A verdict needs a quoted clause, not a feeling." },
   { name: "Rival", job: "Asks whether a different clause fits the claim better.", why: "The best word overlap can be the wrong clause (the claim's rarest word may live elsewhere)." },
-  { name: "Skeptic", job: "Cross-examines the Advocate with six yes/no questions.", why: "Confident-wrong answers reuse the document's words and change one detail." },
+  { name: "Skeptic", job: "Cross-examines the Advocate with seven yes/no questions.", why: "Confident-wrong answers reuse the document's words and change one detail." },
   { name: "Judge", job: "Gives the verdict from the answers it was given.", why: "One place decides, and it must give a reason." },
   { name: "Auditor", job: "Cross-examines the Judge: is it cited, is the wording honest, what would change it.", why: "Stops the checker from sounding more certain than its evidence allows." },
 ];
@@ -23,6 +23,7 @@ const QUESTIONS = {
   direction: "Are the claim's direction words consistent with your clause (over/under, full/partial, before/after)?",
   exceptions: "Does the claim keep every condition your clause states (except, unless, only)?",
   "strong words": "Does the claim avoid strong words (always, free, every, any) that your clause does not use?",
+  "who acts": "Does the claim say the same side (we or you) does the action as your clause does?",
   "key word": "Does your clause contain the claim's rarest word that the document uses?",
 };
 
