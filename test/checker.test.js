@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { checkAnswer, splitUnits } from "../src/checker.js";
+import { checkAnswer, splitUnits, stem } from "../src/checker.js";
 
 const read = (f) => readFileSync(new URL(`../examples/${f}`, import.meta.url), "utf8");
 const policy = read("policy.txt");
@@ -149,9 +149,14 @@ test("review: the 'supported' wording never claims the answer is true", () => {
 
 // ---- Known limitation 2: pronoun/role swap is invisible to word overlap --------
 
-test("KNOWN LIMITATION: swapping who acts (you ship vs we receive) is still marked supported", () => {
-  const [c] = checkAnswer(policy, "Refunds are issued within 5 to 7 business days after you ship the item.").claims;
-  assert.equal(c.verdict, "supported"); // wrong, and documented in the README
+test("KNOWN LIMITATION: swapping who acts is still marked supported when the new words appear nowhere else in the policy", () => {
+  // "after you mail the item" vs "after we receive the item". Pronouns are ignored, so this is a real,
+  // dangerous miss. ("after you ship the item" is only caught by accident: "ship" happens to match "shipping"
+  // elsewhere in the policy and trips the key-word rule. That is luck, not detection.)
+  for (const verb of ["mail", "drop off"]) {
+    const [c] = checkAnswer(policy, `Refunds are issued to the original payment method within 5 to 7 business days after you ${verb} the item.`).claims;
+    assert.equal(c.verdict, "supported"); // wrong, and documented in the README
+  }
 });
 
 // ---- Splitter fixes found with the owner-supplied samples (docs/user-samples-findings.md) ----
@@ -178,4 +183,62 @@ test("samples fix B: an em dash and ', so' separate claims, so a hidden contradi
 
 test("samples: a numeric range written with an en dash is not split (5\u20137 business days)", () => {
   assert.equal(splitUnits("Refunds are issued within 5\u20137 business days.").length, 1);
+});
+
+// ---- Paraphrase work (docs/paraphrase-work.md) -----------------------------------
+
+test("paraphrase: listed equivalents meet on one word (money back / card or account / warehouse checks it)", () => {
+  // the owner's sample 1, last sentence, against its own policy
+  const v24 = readFileSync(new URL("../eval/policy-refund-v24.txt", import.meta.url), "utf8");
+  const [c] = checkAnswer(v24, "Once the warehouse checks it, expect the money back on your original card or account in 5 to 7 business days.").claims;
+  assert.equal(c.verdict, "supported");
+  assert.match(c.evidence, /original payment method/);
+});
+
+test("paraphrase: postage means shipping", () => {
+  const ref = "Customers pay shipping to send a device in for repair. Orders over $75 ship free.";
+  assert.equal(checkAnswer(ref, "Customers pay the postage to send a device in for repair.").claims[0].verdict, "supported");
+});
+
+test("paraphrase: an exact number and unit counts as evidence (orders over $50 ship for free)", () => {
+  const [c] = checkAnswer(policy, "Orders over $50 ship for free.").claims;
+  assert.equal(c.verdict, "supported");
+});
+
+test("paraphrase: a CHANGED number is never filtered out as 'no evidence' (numbers only ever add support)", () => {
+  const [c] = checkAnswer(policy, "Orders over $75 ship for free.").claims;
+  assert.equal(c.verdict, "contradicted");
+});
+
+test("paraphrase: years are written as months, so 3 years is caught against a 2-year term", () => {
+  const ref = "All laptops include a 2-year limited warranty covering manufacturing defects.";
+  assert.equal(checkAnswer(ref, "Laptops include a three-year limited warranty.").claims[0].verdict, "contradicted");
+  assert.notEqual(checkAnswer(ref, "Laptops include a two-year limited warranty.").claims[0].verdict, "contradicted");
+});
+
+test("paraphrase: stemming joins shipping/ship and stopped/stop", () => {
+  assert.equal(stem("shipping"), stem("ship"));
+  assert.equal(stem("shipped"), stem("ship"));
+  assert.equal(stem("stopped"), stem("stop"));
+  assert.equal(stem("returning"), stem("returned"));
+});
+
+test("paraphrase traps: look-alike terms are NOT treated as equal", () => {
+  // store credit is not a refund
+  assert.notEqual(checkAnswer(policy, "You can get store credit within 14 days of delivery.").claims[0].verdict, "supported");
+  // a return label is not the policy's replacement label (inside the real policy the key-word rule catches it)
+  const v24 = readFileSync(new URL("../eval/policy-refund-v24.txt", import.meta.url), "utf8");
+  assert.notEqual(checkAnswer(v24, "Defective hardware qualifies for a free return label within 12 months.").claims[0].verdict, "supported");
+});
+
+test("KNOWN LIMITATION: one swapped word in a long claim is tolerated (return label vs replacement label)", () => {
+  // Against a one-sentence reference there is no other clause to trip the key-word rule, and 83% word
+  // coverage clears the 75% bar, so the meaning-changing word goes unnoticed.
+  const ref = "Defective hardware qualifies for a free replacement label within 12 months.";
+  assert.equal(checkAnswer(ref, "Defective hardware qualifies for a free return label within 12 months.").claims[0].verdict, "supported");
+});
+
+test("paraphrase: weeks are not converted to days (two weeks vs 10 business days must not become a false contradiction)", () => {
+  const ref = "Warranty repairs take 10 business days from the date we receive the device.";
+  assert.notEqual(checkAnswer(ref, "Warranty repairs take about two weeks.").claims[0].verdict, "contradicted");
 });

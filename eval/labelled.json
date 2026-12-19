@@ -16,6 +16,10 @@
     "refund_v24": {
       "file": "policy-refund-v24.txt",
       "set": "heldout"
+    },
+    "warranty": {
+      "file": "policy-warranty.txt",
+      "set": "heldout"
     }
   },
   "cases": [
@@ -450,6 +454,184 @@
         "supported",
         "unsupported"
       ]
+    },
+    {
+      "id": "w01",
+      "policy": "warranty",
+      "kind": "paraphrase-covered",
+      "answer": "Customers pay the postage to send a device in for repair.",
+      "expect": "supported"
+    },
+    {
+      "id": "w02",
+      "policy": "warranty",
+      "kind": "paraphrase-covered",
+      "answer": "The company pays the postage to send the device back to you.",
+      "expect": "supported"
+    },
+    {
+      "id": "w03",
+      "policy": "warranty",
+      "kind": "units",
+      "answer": "Warranty repairs take about two weeks.",
+      "expect": "supported"
+    },
+    {
+      "id": "w04",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "Laptops are covered for two years.",
+      "expect": "supported"
+    },
+    {
+      "id": "w05",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "A cracked screen from a drop is not covered.",
+      "expect": "supported"
+    },
+    {
+      "id": "w06",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "Water damage is not covered.",
+      "expect": "supported"
+    },
+    {
+      "id": "w07",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "Shipping is free for orders above $75 within the continental US.",
+      "expect": "supported"
+    },
+    {
+      "id": "w08",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "Standard delivery arrives in 3 to 5 business days.",
+      "expect": "supported"
+    },
+    {
+      "id": "w09",
+      "policy": "warranty",
+      "kind": "exact",
+      "answer": "Express delivery costs $15.",
+      "expect": "supported"
+    },
+    {
+      "id": "w10",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "Express shipping takes one to two business days.",
+      "expect": "supported"
+    },
+    {
+      "id": "w11",
+      "policy": "warranty",
+      "kind": "paraphrase-uncovered",
+      "answer": "The battery is covered for six months.",
+      "expect": "supported"
+    },
+    {
+      "id": "w12",
+      "policy": "warranty",
+      "kind": "number",
+      "answer": "Laptops include a 3-year limited warranty.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w13",
+      "policy": "warranty",
+      "kind": "number",
+      "answer": "Express delivery costs $25.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w14",
+      "policy": "warranty",
+      "kind": "number",
+      "answer": "Warranty repairs take 5 business days.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w15",
+      "policy": "warranty",
+      "kind": "number",
+      "answer": "Batteries are covered for 12 months.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w16",
+      "policy": "warranty",
+      "kind": "number",
+      "answer": "Orders over $50 ship free.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w17",
+      "policy": "warranty",
+      "kind": "contradiction",
+      "answer": "Accidental damage is covered under the warranty.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w18",
+      "policy": "warranty",
+      "kind": "contradiction",
+      "answer": "We pay shipping both ways for warranty repairs.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w19",
+      "policy": "warranty",
+      "kind": "invented",
+      "answer": "Free loaner laptops are provided during repairs.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "w20",
+      "policy": "warranty",
+      "kind": "invented",
+      "answer": "Extended warranties can be purchased for up to five years.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "w21",
+      "policy": "warranty",
+      "kind": "contradiction",
+      "answer": "Standard delivery is free for all orders.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "w22",
+      "policy": "warranty",
+      "kind": "invented",
+      "answer": "Repairs are done by authorized technicians.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "w23",
+      "policy": "warranty",
+      "kind": "multi",
+      "answer": "Standard delivery takes 3 to 5 business days, and express delivery costs $15.",
+      "expect": [
+        "supported",
+        "supported"
+      ]
+    },
+    {
+      "id": "r21",
+      "policy": "returns",
+      "kind": "role-swap",
+      "answer": "Refunds are issued to the original payment method within 5 to 7 business days after you mail the item.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "r22",
+      "policy": "returns",
+      "kind": "role-swap",
+      "answer": "Refunds are issued to the original payment method within 5 to 7 business days after you drop off the item.",
+      "expect": "contradicted"
     }
   ],
   "known_misses": [
@@ -458,9 +640,10 @@
     "r04",
     "r07",
     "r08",
-    "r15",
     "r16",
     "r20",
+    "r21",
+    "r22",
     "s01",
     "s02",
     "s03",
@@ -478,7 +661,15 @@
     "t15",
     "u1",
     "u2",
-    "u3"
+    "u3",
+    "w02",
+    "w03",
+    "w05",
+    "w08",
+    "w10",
+    "w17",
+    "w18",
+    "w21"
   ],
   "known_misses_note": "Case ids the checker currently gets wrong. Frozen from the first run so a change in the checker cannot move the numbers silently. When you improve the checker, remove ids here and update the README numbers. Never edit a label to fit the output."
 }

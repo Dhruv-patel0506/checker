@@ -52,7 +52,8 @@ const STOPWORDS = new Set(
     "do does did have has had will would can could may might must shall should that this these " +
     "those it its they them their you your we our us i me my he she his her there here also then " +
     "than so such not no nor just very more most some into onto about get got gets what which who " +
-    "when where how why while up out off one take takes took business calendar working"
+    "when where how why while up out off one take takes took business calendar working " +
+    "otherwise though although once expect re ll ve"
   ).split(/\s+/),
 );
 
@@ -63,6 +64,29 @@ const ABSOLUTES = new Set([
   "always", "all", "every", "any", "only", "never", "guaranteed", "unlimited",
   "lifetime", "free", "anyone", "anytime", "immediately", "instantly", "everything",
 ]);
+
+// Same meaning, different words. Applied to the document AND the answer before matching, so the two
+// meet on one canonical word. Small and explicit on purpose: only near-exact equivalents belong here.
+// Deliberately NOT mapped (they differ in meaning, or are ambiguous): "store credit" vs "refund",
+// "return label" vs "replacement label", "damaged" vs "defective", and "covered for" vs "qualifies for"
+// ("covered" is too ambiguous: mapping it made "laptops are covered for two years" match the battery clause).
+// Weeks are NOT converted to days either: "two weeks" and "10 business days" are the same length, but a
+// numeric conversion cannot tell business days from calendar days and produced a false contradiction.
+// Written with the owner's sample 1 in view, so it is tested on a fresh set (eval/policy-warranty.txt).
+const PHRASES = [
+  [/\bdead on arrival\b/g, "defective upon arrival"],
+  [/\bdoa\b/g, "defective upon arrival"],
+  [/\b(?:faulty|malfunctioning)\b/g, "defective"],
+  [/\bsend(?:s|ing)?\s+(?:it |them |the item |the items |the device )?back\b/g, "return"],
+  [/\bsent\s+(?:it |them |the item |the items |the device )?back\b/g, "returned"],
+  [/\bpostage\b/g, "shipping"],
+  [/\bmoney back\b/g, "refund"],
+  [/\breimburs(?:e|es|ed|ing|ement)\b/g, "refund"],
+  [/\b(?:original )?card or account\b/g, "original payment method"],
+  [/\boriginal card\b/g, "original payment method"],
+  [/\bunopened\b/g, "unused in original packaging"],
+  [/\bwarehouse (?:checks|inspects|checked|inspected)(?: it| the item| them)?\b/g, "warehouse inspection"],
+];
 
 const NUMBER_WORDS = {
   two: "2", three: "3", four: "4", five: "5", six: "6", seven: "7", eight: "8",
@@ -82,7 +106,7 @@ const EXCEPTION_MARKERS = new Set(["except", "unless", "excluding", "exclude", "
 // ---------------------------------------------------------------- text helpers
 
 export function normalise(text) {
-  return text
+  const mapped = text
     .toLowerCase()
     .replace(/[\u2018\u2019]/g, "'")
     .replace(/\bcan't\b/g, "can not")
@@ -92,14 +116,24 @@ export function normalise(text) {
     .replace(/(\d),(?=\d{3}\b)/g, "$1")
     .replace(/\$\s*(\d+(?:\.\d+)?)/g, "$1 dollar")
     .replace(/(\d+(?:\.\d+)?)\s*%/g, "$1 percent")
-    .replace(/\b[a-z]+\b/g, (w) => NUMBER_WORDS[w] ?? w);
+    .replace(/\b[a-z]+\b/g, (w) => NUMBER_WORDS[w] ?? w)
+    // years are written as months, so "a year" meets "12 months"
+    .replace(/\b(?:a|one|1)\s+year\b/g, "12 months")
+    .replace(/\b(\d+)[\s-]+years?\b/g, (_, n) => `${n * 12} months`)
+    .replace(/\bhalf a year\b/g, "6 months");
+  return PHRASES.reduce((t, [re, to]) => t.replace(re, to), mapped);
+}
+
+// "shipping" -> "shipp" -> "ship", "stopped" -> "stopp" -> "stop" (a doubled final consonant came from the suffix)
+function undouble(w) {
+  return /([bdgmnprt])\1$/.test(w) ? w.slice(0, -1) : w;
 }
 
 export function stem(word) {
   let w = word;
   if (w.length > 4 && w.endsWith("ies")) w = w.slice(0, -3) + "y";
-  else if (w.length > 5 && w.endsWith("ing")) w = w.slice(0, -3);
-  else if (w.length > 4 && w.endsWith("ed")) w = w.slice(0, -2);
+  else if (w.length > 5 && w.endsWith("ing")) w = undouble(w.slice(0, -3));
+  else if (w.length > 4 && w.endsWith("ed")) w = undouble(w.slice(0, -2));
   else if (w.length > 3 && w.endsWith("s") && !w.endsWith("ss")) w = w.slice(0, -1);
   if (w.length > 3 && w.endsWith("e")) w = w.slice(0, -1);
   return w;
@@ -212,10 +246,17 @@ function buildReference(reference) {
   const df = new Map();
   for (const u of units) for (const w of u.content.keys()) df.set(w, (df.get(w) ?? 0) + 1);
   const weight = (w) => Math.log(1 + units.length / (df.get(w) ?? 0.5));
-  return { units, weight, inDocument: (w) => df.has(w) };
+  return { units, weight, inDocument: (w) => df.has(w), numberWeight: Math.log(1 + units.length) };
 }
 
-function coverage(claimContent, unitContent, weight) {
+// An exact number-and-unit match ("30 days" = "30 days") is evidence as strong as a rare word, so it
+// counts toward the match. A MISMATCH counts for nothing here (never against the claim): the Skeptic
+// owns contradictions, and a changed number must still reach it instead of being filtered out as "no evidence".
+function sameQuantity(a, b) {
+  return a.lo === b.lo && (a.hi ?? a.lo) === (b.hi ?? b.lo) && (!a.unit || !b.unit || a.unit === b.unit);
+}
+
+function coverage(claimContent, unitContent, weight, claimQs = [], unitQs = [], numberWeight = 0) {
   let total = 0;
   let hit = 0;
   const missing = [];
@@ -229,6 +270,11 @@ function coverage(claimContent, unitContent, weight) {
     } else missing.push([w, surface, wt]);
   }
   missing.sort((a, b) => b[2] - a[2]);
+  const matchedNumbers = claimQs.filter((q) => unitQs.some((e) => sameQuantity(q, e))).length;
+  if (matchedNumbers > 0 && shared > 0) {
+    hit += matchedNumbers * numberWeight;
+    total += matchedNumbers * numberWeight;
+  }
   return {
     score: total === 0 ? 0 : hit / total,
     shared,
@@ -242,7 +288,7 @@ function find(claimContent, claimQs, ref) {
   let best = null;
   let bestRank = -Infinity;
   ref.units.forEach((unit, index) => {
-    const c = coverage(claimContent, unit.content, ref.weight);
+    const c = coverage(claimContent, unit.content, ref.weight, claimQs, unit.quantities, ref.numberWeight);
     const sameNumbers = claimQs.filter((q) => unit.quantities.some((e) => e.lo === q.lo && (e.hi ?? e.lo) === (q.hi ?? q.lo))).length;
     const rank = c.score + 0.001 * sameNumbers;
     if (rank > bestRank) {
@@ -258,13 +304,13 @@ function find(claimContent, claimQs, ref) {
 // "return"). If that word lives in another clause that also matches reasonably, judge the
 // claim against THAT clause (this is what finds "Sale items CANNOT be returned").
 // If no such clause exists, the Skeptic is told the cited clause lacks a key word.
-function anchorClause(found, claimContent, ref) {
+function anchorClause(found, claimContent, claimQs, ref) {
   const top = found.missing.find((m) => ref.inDocument(m.stem));
   if (!top) return { top: null, anchor: null };
   let anchor = null;
   ref.units.forEach((unit, index) => {
     if (index === found.index || !unit.content.has(top.stem)) return;
-    const c = coverage(claimContent, unit.content, ref.weight);
+    const c = coverage(claimContent, unit.content, ref.weight, claimQs, unit.quantities, ref.numberWeight);
     if (c.score >= THRESHOLDS.partial && (!anchor || c.score > anchor.score)) anchor = { ...c, unit, index };
   });
   return { top, anchor };
@@ -407,7 +453,7 @@ export function analyseClaim(text, index, total, ref) {
   let missingKeyWord = null;
   let swap = null;
   if (found.shared > 0 && found.score >= THRESHOLDS.partial) {
-    const { top, anchor } = anchorClause(found, content, ref);
+    const { top, anchor } = anchorClause(found, content, claimQs, ref);
     if (anchor) {
       swap = { word: top.word, to: anchor };
       found = anchor;

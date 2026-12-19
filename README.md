@@ -10,7 +10,7 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 44 tests (Node 18+; nothing to install)
+npm test         # 53 tests (Node 18+; nothing to install)
 npm run agents   # agent discussion for one example: who asked what, and the reasons given
 npm run eval     # scores the checker against 58 hand-labelled answers
 ```
@@ -112,23 +112,23 @@ all. What they found, and what was fixed or left alone, is in [`docs/review-log.
 
 ## How well does it work? (`npm run eval`)
 
-58 answers over four policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
-Labels are never edited to fit the output. Two of the policies were used while building. The other two (`trial`,
-and `refund_v24`, three hard samples supplied by the project owner) were not looked at until the first run. After
-seeing their results I changed only the two splitters (see the findings); the problems found are written up in
-[`docs/user-samples-findings.md`](docs/user-samples-findings.md).
+83 answers over five policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
+Labels are never edited to fit the output. Two policies were used while building. The others (`trial`; `refund_v24`,
+three hard samples from the project owner; `warranty`, a fresh set written before the paraphrase work) were first
+scored unseen. They have since guided fixes, so they are now partly "seen": the splitter fixes are in
+[`docs/user-samples-findings.md`](docs/user-samples-findings.md) and the paraphrase work, with before/after
+numbers on the fresh set, is in [`docs/paraphrase-work.md`](docs/paraphrase-work.md).
 
 | Measure | Result |
 | --- | --- |
-| Exact verdict matches a human label (5 labels, strict) | 37 of 67 claims (55%). Dev policies 19/36, held-out policies 18/31 |
-| Claims that should be flagged and were (not marked `supported`) | 33 of 34 |
-| Claims that are fine and were trusted (`supported`) | 15 of 32 |
+| Exact verdict matches a human label (5 labels, strict) | 55 of 93 claims (59%). Dev policies 20/38, later policies 35/55 |
+| Claims that should be flagged and were (not marked `supported`) | 45 of 47 |
+| Claims that are fine and were trusted (`supported`) | 25 of 45 |
 
-Read this as: **it is cautious.** It missed one wrong claim (the "you ship / we receive" role swap), but it sends
-17 correct claims to human review that did not need it. On the three hard samples it trusted **none** of the six
-claims that deserved it, mostly because those answers are worded differently from the policy. (The false-alarm count
-rose from 14 only because sample 1 is now scored claim by claim; two earlier misses, t03 and t04, were fixed by the splitter change.) Numbers, direction words and off-topic claims were
-right every time (10/10, 2/2, 2/2); paraphrase and "contradiction in different words" were weak.
+Read this as: **it is cautious.** It marked two wrong claims as supported (both are "who does the action" swaps:
+"after **you** mail the item" vs "after **we** receive it"), and it sends 20 correct claims to human review that did
+not need it. On the owner's three hard samples it trusted one of the six claims that deserved it. Changed numbers
+are caught 15 of 15 times; paraphrase and "contradiction in different words" are still weak.
 
 Why it flags correct claims (all in `eval/run.js` output, with the reason for each):
 - A harmless word is missing from the clause ("fee", "extra", "each", "ship", "go back"): the paraphrase limit.
@@ -148,11 +148,18 @@ The miss list is frozen in a test, so the numbers cannot drift silently when the
 
 These are real, tested or reproduced, and mostly inherent to matching words instead of meaning.
 
-- **Paraphrase and synonyms.** "Your refund goes back to the original payment method" is only `partial`
-  (example 06). "Within a fortnight", "two weeks", "send it back" are not understood.
-- **Role and pronoun swaps.** "after **you** ship the item" vs "after **we** receive it" is marked `supported`.
-  Pronouns are ignored, and a rule for them would fire on harmless wording. Pinned in a test.
-- **Units and conversions.** 2 weeks vs 14 days, months vs days are not converted.
+- **Paraphrase and synonyms.** A short list of near-exact equivalents is built in (money back = refund, postage =
+  shipping, "card or account" = payment method, years written as months). Anything else is not understood:
+  "Your refund goes back to the original payment method" is only `partial` (example 06), and on the fresh warranty
+  set the list did not help the paraphrases it does not cover. See `docs/paraphrase-work.md`.
+- **Role and pronoun swaps.** "after **you** mail the item" vs "after **we** receive it" is marked `supported`.
+  Pronouns are ignored, and a rule for them would fire on harmless wording. (The variant "after you **ship** the
+  item" is only caught by accident: "ship" happens to match "shipping" elsewhere in the policy.) Pinned in tests.
+- **One swapped word in a long claim is tolerated.** "free **return** label" vs "free **replacement** label" is
+  `supported` against a one-sentence policy: 83% word match clears the 75% bar. Inside a longer policy it is caught
+  only by the key-word rule.
+- **Units and conversions.** Years become months. Weeks and hours are not converted: "two weeks" vs "10 business
+  days" is the same length, but a numeric conversion cannot tell business days from calendar days.
 - **Modality.** "must" vs "may" is not compared.
 - **Claims that combine two clauses**, or need reasoning, are judged against one clause only.
 - **The opposite-word list is small** (over/under, full/partial, before/after, more/less, include/exclude, within/after).
