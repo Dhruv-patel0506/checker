@@ -8,7 +8,8 @@
     "test": "node --test",
     "demo": "node src/cli.js --demo",
     "check": "node src/cli.js",
-    "eval": "node eval/run.js"
+    "eval": "node eval/run.js",
+    "agents": "node src/cli.js examples/policy.txt examples/03-in-between.txt --agents"
   },
   "engines": {
     "node": ">=18"

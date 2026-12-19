@@ -385,58 +385,74 @@ function judge(found, sk) {
 
 // ------------------------------------------------------------------ public API
 
-export function checkAnswer(reference, answer) {
+// Everything the pipeline knew about one claim. checkAnswer() reports it as a verdict;
+// debate() (src/agents.js) replays the same facts as a conversation, so the two cannot disagree.
+export function analyseClaim(text, index, total, ref) {
+  const norm = normalise(text);
+  const content = contentWords(norm);
+  const trace = [{ role: "Splitter", note: `claim ${index + 1} of ${total}` }];
+
+  if (content.size === 0 || ref.units.length === 0) {
+    const j = { verdict: "unsupported", reason: "No checkable content words, so no evidence could be found." };
+    return { text, index, norm, trivial: true, first: null, found: null, swap: null, missingKeyWord: null, sk: null, j, trace };
+  }
+
+  const claimQs = quantities(norm);
+  const first = find(content, claimQs, ref);
+  let found = first;
+  trace.push({ role: "Finder", note: `closest clause #${found.index + 1}, ${Math.round(found.score * 100)}% weighted word match` });
+
+  let missingKeyWord = null;
+  let swap = null;
+  if (found.shared > 0 && found.score >= THRESHOLDS.partial) {
+    const { top, anchor } = anchorClause(found, content, ref);
+    if (anchor) {
+      swap = { word: top.word, to: anchor };
+      found = anchor;
+      trace.push({ role: "Finder", note: `"${top.word}" is a key word the first clause lacks; clause #${found.index + 1} has it, so that clause is used instead` });
+    } else if (top) {
+      missingKeyWord = top.word;
+    }
+  }
+
+  const sk = skeptic(norm, claimQs, found.unit, missingKeyWord);
+  for (const c of sk.checks) trace.push({ role: "Skeptic", note: `${c.check} [${c.status}]: ${c.note}` });
+  const j = judge(found, sk);
+  trace.push({ role: "Judge", note: `${j.verdict}: ${j.reason}` });
+  return { text, index, norm, trivial: false, first, found, swap, missingKeyWord, sk, j, trace };
+}
+
+function claimRecord(a) {
+  const v = a.j.verdict;
+  if (a.trivial) return { claim: a.text, verdict: v, evidence: null, closest: null, reason: a.j.reason, trace: a.trace };
+  const cites = v === "supported" || v === "contradicted" || v === "partial";
+  return {
+    claim: a.text,
+    verdict: v,
+    // "evidence" is only filled when a clause actually backs or rebuts the claim.
+    // For weak matches the nearest clause is reported separately, so it is never mistaken for proof.
+    evidence: cites && !a.missingKeyWord ? a.found.unit.text : null,
+    closest: !cites || a.missingKeyWord ? (v === "off_topic" ? null : a.found.unit.text) : null,
+    reason: a.j.reason,
+    trace: a.trace,
+  };
+}
+
+// Full analysis: the reference, one analysis per claim, and the public result.
+export function analyse(reference, answer) {
   const ref = buildReference(reference);
   const claimTexts = splitUnits(answer);
-  const usedEvidence = new Set();
+  const analyses = claimTexts.map((t, i) => analyseClaim(t, i, claimTexts.length, ref));
+  const claims = analyses.map(claimRecord);
+
   const warnings = [];
   if (!ref.units.some((u) => u.content.size > 0)) {
     warnings.push("The reference has no checkable text, so every claim will show as unsupported. Check that the right document was loaded.");
   }
 
-  const claims = claimTexts.map((text, i) => {
-    const norm = normalise(text);
-    const content = contentWords(norm);
-    const trace = [{ role: "Splitter", note: `claim ${i + 1} of ${claimTexts.length}` }];
-
-    if (content.size === 0 || ref.units.length === 0) {
-      return { claim: text, verdict: "unsupported", evidence: null, closest: null, reason: "No checkable content words, so no evidence could be found.", trace };
-    }
-
-    const claimQs = quantities(norm);
-    let found = find(content, claimQs, ref);
-    trace.push({ role: "Finder", note: `closest clause #${found.index + 1}, ${Math.round(found.score * 100)}% weighted word match` });
-
-    let missingKeyWord = null;
-    if (found.shared > 0 && found.score >= THRESHOLDS.partial) {
-      const { top, anchor } = anchorClause(found, content, ref);
-      if (anchor) {
-        found = anchor;
-        trace.push({ role: "Finder", note: `"${top.word}" is a key word the first clause lacks; clause #${found.index + 1} has it, so that clause is used instead` });
-      } else if (top) {
-        missingKeyWord = top.word;
-      }
-    }
-
-    const sk = skeptic(norm, claimQs, found.unit, missingKeyWord);
-    for (const c of sk.checks) trace.push({ role: "Skeptic", note: `${c.check} [${c.status}]: ${c.note}` });
-
-    const j = judge(found, sk);
-    trace.push({ role: "Judge", note: `${j.verdict}: ${j.reason}` });
-    if (j.verdict === "supported" || j.verdict === "contradicted") usedEvidence.add(found.index);
-    const cites = j.verdict === "supported" || j.verdict === "contradicted" || j.verdict === "partial";
-
-    return {
-      claim: text,
-      verdict: j.verdict,
-      // "evidence" is only filled when a clause actually backs or rebuts the claim.
-      // For weak matches the nearest clause is reported separately, so it is never mistaken for proof.
-      evidence: cites && !sk.missingKeyWord ? found.unit.text : null,
-      closest: !cites || sk.missingKeyWord ? (j.verdict === "off_topic" ? null : found.unit.text) : null,
-      reason: j.reason,
-      trace,
-    };
-  });
+  const usedEvidence = new Set(
+    analyses.filter((a) => !a.trivial && (a.j.verdict === "supported" || a.j.verdict === "contradicted")).map((a) => a.found.index),
+  );
 
   // Stretch: reference limits/conditions no claim touched. Informational and noisy, so only
   // reported when the answer is on topic at all (an unrelated answer "omits" everything).
@@ -460,5 +476,9 @@ export function checkAnswer(reference, answer) {
   else if (counts.supported + counts.partial === 0) overall = "unsupported";
   else overall = "mixed";
 
-  return { overall, counts, claims, omitted, warnings };
+  return { ref, analyses, result: { overall, counts, claims, omitted, warnings } };
+}
+
+export function checkAnswer(reference, answer) {
+  return analyse(reference, answer).result;
 }

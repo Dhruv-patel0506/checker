@@ -1,12 +1,15 @@
 #!/usr/bin/env node
 // Usage:
 //   node src/cli.js <reference.txt> <answer.txt> [--json] [--trace]
+//   node src/cli.js <reference.txt> <answer.txt> --agents [--json]
+//                                     agent discussion: who asked what, and the reasons given
 //   node src/cli.js --demo            run every example in examples/
 // --trace adds the per-claim steps (text and JSON). Exit codes: 0 ok, 2 bad usage or unreadable file.
 import { readFileSync, readdirSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { checkAnswer, STAGES } from "./checker.js";
+import { debate, formatLog } from "./agents.js";
 
 const TAG = {
   supported: "[SUPPORTED]   ",
@@ -71,6 +74,11 @@ else {
     }
   };
   const trace = args.includes("--trace");
+  if (args.includes("--agents")) {
+    const d = debate(read(files[0]), read(files[1]));
+    console.log(args.includes("--json") ? JSON.stringify({ final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2) : formatLog(d));
+    process.exit(0);
+  }
   const result = checkAnswer(read(files[0]), read(files[1]));
   if (args.includes("--json")) {
     if (!trace) for (const c of result.claims) delete c.trace;

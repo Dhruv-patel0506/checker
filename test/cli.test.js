@@ -43,3 +43,12 @@ test("cli: --demo runs every example", () => {
     assert.match(r.stdout, new RegExp(n));
   }
 });
+
+test("cli: --agents prints the discussion log, and --json gives the ledger", () => {
+  const text = run(ex("policy.txt"), ex("03-in-between.txt"), "--agents");
+  assert.equal(text.status, 0);
+  assert.match(text.stdout, /QUESTIONS ASKED AND REASONS GIVEN/);
+  const j = JSON.parse(run(ex("policy.txt"), ex("03-in-between.txt"), "--agents", "--json").stdout);
+  assert.ok(j.ledger.length > 5);
+  assert.equal(j.final.overall, "mixed");
+});

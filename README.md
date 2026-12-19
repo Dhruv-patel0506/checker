@@ -10,7 +10,8 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 30 tests (Node 18+; nothing to install)
+npm test         # 41 tests (Node 18+; nothing to install)
+npm run agents   # agent discussion for one example: who asked what, and the reasons given
 npm run eval     # scores the checker against 55 hand-labelled answers
 ```
 
@@ -22,8 +23,40 @@ node src/cli.js examples/policy.txt examples/03-in-between.txt --json     # mach
 node src/cli.js examples/policy.txt examples/03-in-between.txt --trace    # show every step
 ```
 
+Agent discussion for your own files, as a readable log or as JSON:
+
+```bash
+node src/cli.js examples/policy.txt examples/03-in-between.txt --agents
+node src/cli.js examples/policy.txt examples/03-in-between.txt --agents --json
+```
+
 Web page (same code, runs in the browser): open the Vercel URL, or locally `npx serve .`
-(it must be served over http, not opened as a file).
+(it must be served over http, not opened as a file). One entry (a reference document and an answer), one
+**Evaluate** button, then the final answer, the agent discussion, a table of every question and reason, and
+buttons to copy or download the log.
+
+## The agent discussion
+
+Six agents question each other, claim by claim (`src/agents.js`):
+
+| Agent | Does | Asks / is asked | Why it exists |
+| --- | --- | --- | --- |
+| Splitter | Cuts the answer into claims | | A verdict only makes sense for one claim |
+| Advocate | Proposes the clause that best backs the claim and argues for it | Is questioned by Rival and Skeptic | A verdict needs a quoted clause |
+| Rival | Asks whether another clause fits better | Asks the Advocate 1 question | The best word overlap can be the wrong clause |
+| Skeptic | Cross-examines the Advocate | Asks 6 yes/no questions: numbers, yes/no, direction words, dropped conditions, strong words, key word | Confident-wrong answers change one detail |
+| Judge | Gives the verdict from those answers | Is questioned by the Auditor | One place decides, and it gives a reason |
+| Auditor | Cross-examines the Judge | Asks 3 questions: is a clause cited, is the wording honest, what would change the verdict | Stops the checker sounding surer than its evidence |
+
+**These are rule-based roles, not AI models.** There is no API, no network call and no randomness. Every
+question is a real check the checker runs, every answer is the computed result, and the verdict is derived
+from those answers, so removing a question can change the outcome. A weak match (under 40% word coverage) is
+not cross-examined, and the log says why it was skipped. A test checks that the discussion and the plain
+checker never disagree, and the Auditor's wording check is real code (it once flagged the careful phrase
+"not proof the claim is true", which is how a bug in it was found).
+
+The log records, per question: claim number, round, who asked, who answered, the question, the reason given
+and a status (OK, Not fully, No, Changed, Info).
 
 ## What it tells you
 
@@ -57,6 +90,8 @@ answer in different words that the checker gets only half right, kept on purpose
 
 Four stages in `src/checker.js`. They are **plain functions, not LLMs or agents**; the role names only
 label what each one is for. Each writes a one-line note per claim (`--trace`), so every verdict can be audited.
+
+The same pipeline, as plain stages:
 
 | Stage | What it does | Why it exists |
 | --- | --- | --- |
@@ -135,6 +170,7 @@ non-deterministic tests. The pipeline would stay the same: only the Finder and S
 
 ```
 src/checker.js   the checker (pure functions, shared by CLI, tests and page)
+src/agents.js    the six-agent discussion, question log and text log (pure, runs in the browser too)
 src/cli.js       command line
 index.html       static page (Vercel serves the repo root)
 examples/        policy.txt and the answer cases

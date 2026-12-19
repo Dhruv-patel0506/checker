@@ -3,127 +3,192 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Claim checker: does the document back the answer?</title>
+<title>Claim checker: agents question each other about an answer</title>
 <style>
   :root {
     --bg: #faf8f4; --ink: #1f2430; --muted: #5b6270; --line: #ddd8cc; --card: #fff;
-    --ok: #1d6b3f; --ok-bg: #e4f3ea;
-    --warn: #8a5a00; --warn-bg: #fbf0d6;
-    --bad: #a02727; --bad-bg: #f9e1e1;
-    --gray: #4a5160; --gray-bg: #e8e9ee;
+    --ok: #1d6b3f; --ok-bg: #e4f3ea; --warn: #8a5a00; --warn-bg: #fbf0d6;
+    --bad: #a02727; --bad-bg: #f9e1e1; --gray: #4a5160; --gray-bg: #e8e9ee; --info: #2b4c8c; --info-bg: #e5ecf9;
   }
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink); font: 16px/1.5 Georgia, "Times New Roman", serif; }
-  main { max-width: 980px; margin: 0 auto; padding: 32px 20px 64px; }
+  main { max-width: 1000px; margin: 0 auto; padding: 32px 20px 72px; }
   h1 { font-size: 1.7rem; margin: 0 0 4px; }
-  .lede { color: var(--muted); margin: 0 0 24px; max-width: 62ch; }
-  .sans { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  h2 { font: 700 1.05rem system-ui, sans-serif; margin: 0 0 10px; }
+  .lede { color: var(--muted); margin: 0 0 22px; max-width: 64ch; }
+  .sans, button, select, label, .note, .badge, table { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  .entry { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
   .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
   @media (max-width: 720px) { .grid { grid-template-columns: 1fr; } }
-  label { display: block; font: 600 0.85rem system-ui, sans-serif; margin-bottom: 6px; }
-  textarea { width: 100%; min-height: 190px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); font: 0.95rem/1.5 Georgia, serif; resize: vertical; }
-  textarea:focus-visible, button:focus-visible, select:focus-visible { outline: 3px solid #2b59c3; outline-offset: 2px; }
-  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin: 16px 0 28px; font-family: system-ui, sans-serif; }
-  button, select { font: 600 0.9rem system-ui, sans-serif; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; }
-  button.primary { background: var(--ink); color: #fff; }
-  .summary { font: 600 1rem system-ui, sans-serif; margin: 0 0 6px; }
-  .note { font: 0.85rem system-ui, sans-serif; color: var(--muted); margin: 0 0 16px; }
-  .claim { background: var(--card); border: 1px solid var(--line); border-left-width: 6px; border-radius: 8px; padding: 14px 16px; margin: 0 0 12px; }
-  .claim.supported { border-left-color: var(--ok); }
-  .claim.partial { border-left-color: var(--warn); }
-  .claim.unsupported, .claim.contradicted { border-left-color: var(--bad); }
-  .claim.off_topic { border-left-color: var(--gray); }
-  .badge { display: inline-block; font: 700 0.72rem system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; margin-right: 8px; }
-  .supported .badge { background: var(--ok-bg); color: var(--ok); }
-  .partial .badge { background: var(--warn-bg); color: var(--warn); }
-  .unsupported .badge, .contradicted .badge { background: var(--bad-bg); color: var(--bad); }
-  .off_topic .badge { background: var(--gray-bg); color: var(--gray); }
-  .claim p { margin: 8px 0 0; }
+  label { display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px; }
+  textarea { width: 100%; min-height: 170px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: #fffefb; color: var(--ink); font: 0.95rem/1.5 Georgia, serif; resize: vertical; }
+  textarea:focus-visible, button:focus-visible, select:focus-visible, summary:focus-visible { outline: 3px solid #2b59c3; outline-offset: 2px; }
+  .bar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 14px; }
+  .bar label { margin: 0; }
+  button, select { font-weight: 600; font-size: 0.9rem; padding: 10px 16px; border-radius: 8px; border: 1px solid var(--ink); background: var(--card); color: var(--ink); cursor: pointer; }
+  button.primary { background: var(--ink); color: #fff; padding: 11px 22px; font-size: 1rem; }
+  .note { font-size: 0.85rem; color: var(--muted); margin: 0; }
+  section.block { margin-top: 28px; }
+  .badge { display: inline-block; font-weight: 700; font-size: 0.72rem; letter-spacing: .06em; text-transform: uppercase; padding: 3px 8px; border-radius: 4px; margin-right: 8px; white-space: nowrap; }
+  .supported, .ok { --c: var(--ok); --b: var(--ok-bg); }
+  .partial, .warn { --c: var(--warn); --b: var(--warn-bg); }
+  .unsupported, .contradicted, .fail { --c: var(--bad); --b: var(--bad-bg); }
+  .off_topic { --c: var(--gray); --b: var(--gray-bg); }
+  .info, .changed, .mixed { --c: var(--info); --b: var(--info-bg); }
+  .badge { background: var(--b); color: var(--c); }
+  .final { background: var(--card); border: 1px solid var(--line); border-radius: 10px; padding: 18px; }
+  .final .headline { font: 600 1.05rem system-ui, sans-serif; margin: 0 0 12px; }
+  .claimrow { border-left: 6px solid var(--c); background: #fffefb; border-radius: 6px; padding: 10px 14px; margin: 0 0 10px; }
+  .claimrow p { margin: 6px 0 0; }
   .ev { font-size: 0.92rem; color: var(--muted); }
   .why { font: 0.9rem system-ui, sans-serif; }
-  details { margin-top: 8px; font: 0.82rem system-ui, sans-serif; color: var(--muted); }
-  details li { margin: 2px 0; }
-  .omitted, .pipeline { margin-top: 28px; font-family: system-ui, sans-serif; font-size: 0.9rem; }
-  .pipeline li { margin: 6px 0; }
-  h2 { font: 700 1rem system-ui, sans-serif; margin: 0 0 8px; }
+  details.claim { background: var(--card); border: 1px solid var(--line); border-radius: 10px; margin: 0 0 12px; }
+  details.claim > summary { cursor: pointer; padding: 12px 16px; font: 600 0.95rem system-ui, sans-serif; }
+  .round { padding: 0 16px 12px; }
+  .round h3 { font: 700 0.78rem system-ui, sans-serif; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); margin: 12px 0 6px; }
+  .msg { display: grid; grid-template-columns: 92px 1fr; gap: 10px; padding: 6px 0; font-size: 0.93rem; }
+  .msg .who { font: 700 0.82rem system-ui, sans-serif; }
+  .msg .who small { display: block; font-weight: 400; color: var(--muted); }
+  .msg.answer { margin-left: 22px; border-left: 3px solid var(--c, var(--line)); padding-left: 10px; }
+  .msg.question .body { font-style: italic; }
+  .msg.decision { background: var(--gray-bg); border-radius: 6px; padding: 8px 10px; }
+  @media (max-width: 560px) { .msg { grid-template-columns: 1fr; gap: 2px; } }
+  table { width: 100%; border-collapse: collapse; font-size: 0.85rem; background: var(--card); border: 1px solid var(--line); }
+  th, td { text-align: left; vertical-align: top; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  th { background: #f3efe6; font-size: 0.78rem; text-transform: uppercase; letter-spacing: .04em; }
+  .tablewrap { overflow-x: auto; }
+  .agents li { margin: 6px 0; font: 0.9rem system-ui, sans-serif; }
+  details.plain > summary { cursor: pointer; font: 700 1rem system-ui, sans-serif; }
+  .empty { color: var(--muted); font: 0.95rem system-ui, sans-serif; }
 </style>
 </head>
 <body>
 <main>
-  <h1>Does the document back the answer?</h1>
-  <p class="lede">Paste a reference document and an AI answer. Each claim in the answer is checked against the document, with the evidence and the reason shown. Runs in your browser: no API, no data leaves the page.</p>
+  <h1>Do the agents agree the document backs this answer?</h1>
+  <p class="lede">Enter one reference document and one AI answer, then press Evaluate. Six agents question each other claim by claim. You get a final answer with the reasons, plus a log of every question that was asked and every reason that was given.</p>
 
-  <div class="grid">
-    <div><label for="ref">Reference document</label><textarea id="ref"></textarea></div>
-    <div><label for="ans">AI answer</label><textarea id="ans"></textarea></div>
-  </div>
+  <form class="entry" id="entry" autocomplete="off">
+    <div class="grid">
+      <div><label for="ref">Reference document</label><textarea id="ref" placeholder="Paste the policy or source text here"></textarea></div>
+      <div><label for="ans">AI answer to check</label><textarea id="ans" placeholder="Paste the answer the assistant gave"></textarea></div>
+    </div>
+    <div class="bar">
+      <button type="submit" class="primary" id="run">Evaluate</button>
+      <button type="button" id="clear">Clear</button>
+      <label for="sample">Load a sample:</label>
+      <select id="sample">
+        <option value="">Choose...</option>
+        <option value="01-supported">1. Supported</option>
+        <option value="02-unsupported">2. Unsupported (invented)</option>
+        <option value="03-in-between">3. In between</option>
+        <option value="04-contradicted">4. Contradicted</option>
+        <option value="05-off-topic">5. Off topic</option>
+        <option value="06-paraphrase-known-miss">6. Known miss (paraphrase)</option>
+      </select>
+    </div>
+    <p class="note" style="margin-top:10px">Runs in your browser. The agents are rule-based roles, not AI models: no API, no data leaves this page, and the same input always gives the same discussion.</p>
+  </form>
 
-  <div class="bar">
-    <button class="primary" id="run">Check answer</button>
-    <label for="example" style="margin:0">Try an example:</label>
-    <select id="example">
-      <option value="01-supported">1. Supported</option>
-      <option value="02-unsupported">2. Unsupported (invented)</option>
-      <option value="03-in-between" selected>3. In between</option>
-      <option value="04-contradicted">4. Contradicted</option>
-      <option value="05-off-topic">5. Off topic</option>
-      <option value="06-paraphrase-known-miss">6. Known miss (paraphrase)</option>
-    </select>
-  </div>
+  <div id="out" aria-live="polite"></div>
 
-  <section aria-live="polite" id="out"></section>
-
-  <section class="pipeline"><h2>How it decides, and why each step exists</h2><ol id="stages"></ol></section>
+  <section class="block">
+    <details class="plain"><summary>Who the agents are, and why each one exists</summary>
+      <ol class="agents" id="agents"></ol>
+    </details>
+  </section>
 </main>
 
 <script type="module">
-  import { checkAnswer, STAGES } from "./src/checker.js";
+  import { debate, formatLog, AGENTS } from "./src/agents.js";
 
   const $ = (id) => document.getElementById(id);
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const LABEL = { supported: "Supported", partial: "Partial", unsupported: "Unsupported", contradicted: "Contradicted", off_topic: "Off topic" };
+  const LABEL = { supported: "Supported", partial: "Partial", unsupported: "Unsupported", contradicted: "Contradicted", off_topic: "Off topic",
+                  ok: "OK", warn: "Not fully", fail: "No", changed: "Changed", info: "Info", mixed: "Mixed", empty: "Empty" };
+  const badge = (k) => `<span class="badge ${k}">${esc(LABEL[k] ?? k)}</span>`;
+  let last = null;
 
-  $("stages").innerHTML = STAGES.map((s) => `<li><b>${esc(s.role)}.</b> ${esc(s.reason)}</li>`).join("");
+  $("agents").innerHTML = AGENTS.map((a) => `<li><b>${esc(a.name)}.</b> ${esc(a.job)} <i>Why: ${esc(a.why)}</i></li>`).join("");
 
-  function render(r) {
-    const n = r.counts;
-    let html = r.warnings.map((w) => `<p class="summary" role="alert" style="color:var(--bad)">Warning: ${esc(w)}</p>`).join("");
-    html += `<p class="summary">Overall: ${esc(r.overall)}. ${n.supported} supported, ${n.partial} partial, ${n.unsupported} unsupported, ${n.contradicted} contradicted, ${n.off_topic} off topic.</p>
-      <p class="note">"Unsupported" means no evidence was found in the document; it does not prove the claim is false. "Supported" means the words match and no check raised a flag; it does not prove the claim is true.</p>`;
-    r.claims.forEach((c, i) => {
-      html += `<article class="claim ${c.verdict}">
-        <span class="badge">${LABEL[c.verdict]}</span><strong>${i + 1}. ${esc(c.claim)}</strong>
-        ${c.evidence ? `<p class="ev">Evidence: &ldquo;${esc(c.evidence)}&rdquo;</p>` : c.closest ? `<p class="ev">Nearest clause (does not back it): &ldquo;${esc(c.closest)}&rdquo;</p>` : ""}
-        <p class="why">${esc(c.reason)}</p>
-        <details><summary>Show the steps</summary><ul>${c.trace.map((t) => `<li><b>${esc(t.role)}:</b> ${esc(t.note)}</li>`).join("")}</ul></details>
-      </article>`;
-    });
-    if (r.omitted.length) {
-      html += `<section class="omitted"><h2>Document facts the answer never mentions (informational)</h2><ul>${r.omitted.map((o) => `<li>${esc(o.fact)}</li>`).join("")}</ul></section>`;
-    }
-    $("out").innerHTML = html;
+  function renderMessage(m) {
+    const cls = `msg ${m.kind} ${m.status ?? ""}`;
+    const who = `<div class="who">${esc(m.from)}<small>to ${esc(m.to)}</small></div>`;
+    const tag = m.kind === "answer" && m.status ? `${badge(m.status)} ` : m.kind === "decision" ? `${badge(m.status)} ` : "";
+    const q = m.kind === "question" ? "Asks: " : "";
+    return `<div class="${cls}">${who}<div class="body">${tag}${q}${esc(m.text)}</div></div>`;
   }
 
-  async function loadExample(name) {
-    let ref, ans;
-    try {
-      [ref, ans] = await Promise.all(
-        ["examples/policy.txt", `examples/${name}.txt`].map((p) =>
-          fetch(p).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${p}: HTTP ${r.status}`)))),
-        ),
-      );
-    } catch (err) {
-      $("out").innerHTML = `<p class="summary" role="alert">Could not load the example (${esc(err.message)}). Serve this folder over http (for example <code>npx serve .</code>) instead of opening the file directly. You can still paste your own text above.</p>`;
+  function render(d) {
+    const f = d.final;
+    let html = `<section class="block"><h2>Final answer</h2><div class="final">`;
+    html += f.warnings.map((w) => `<p class="headline" role="alert" style="color:var(--bad)">Warning: ${esc(w)}</p>`).join("");
+    html += `<p class="headline">${badge(f.overall)} ${esc(f.summary)}</p>`;
+    f.claims.forEach((c) => {
+      html += `<div class="claimrow ${c.verdict}"><div>${badge(c.verdict)}<strong>${c.n}. ${esc(c.claim)}</strong></div>`;
+      if (c.evidence) html += `<p class="ev">Evidence: &ldquo;${esc(c.evidence)}&rdquo;</p>`;
+      else if (c.closest) html += `<p class="ev">Nearest clause (does not back it): &ldquo;${esc(c.closest)}&rdquo;</p>`;
+      html += `<p class="why">Reason: ${esc(c.reason)}</p></div>`;
+    });
+    if (f.omitted.length) html += `<p class="note"><b>Document facts the answer never relies on (informational):</b> ${f.omitted.map((o) => esc(o.fact)).join("; ")}.</p>`;
+    html += `<p class="note" style="margin-top:10px">${esc(f.note)}</p></div></section>`;
+
+    html += `<section class="block"><h2>Agent discussion</h2>`;
+    d.claims.forEach((c, i) => {
+      html += `<details class="claim" ${i === 0 ? "open" : ""}><summary>${badge(c.verdict)} Claim ${c.n}: ${esc(c.claim)}</summary>`;
+      c.rounds.forEach((r) => { html += `<div class="round"><h3>${esc(r.title)}</h3>${r.messages.map(renderMessage).join("")}</div>`; });
+      html += `</details>`;
+    });
+    html += `</section>`;
+
+    html += `<section class="block"><h2>Questions asked and reasons given (${d.ledger.length})</h2>`;
+    if (d.ledger.length === 0) html += `<p class="empty">No agent had to ask a question: nothing in the answer matched the document closely enough to question.</p>`;
+    else {
+      html += `<div class="tablewrap"><table><thead><tr><th>#</th><th>Claim</th><th>Asked by</th><th>Question</th><th>Answered by</th><th>Reason given</th><th>Result</th></tr></thead><tbody>`;
+      d.ledger.forEach((q) => {
+        html += `<tr><td>${q.n}</td><td>${q.claim}</td><td>${esc(q.asker)}</td><td>${esc(q.question)}</td><td>${esc(q.answerer)}</td><td>${esc(q.answer)}</td><td>${badge(q.status)}</td></tr>`;
+      });
+      html += `</tbody></table></div>`;
+    }
+    html += `<div class="bar"><button type="button" id="copy">Copy log</button><button type="button" id="dl-txt">Download log (.txt)</button><button type="button" id="dl-json">Download log (.json)</button><span class="note" id="copied" role="status"></span></div></section>`;
+    $("out").innerHTML = html;
+
+    const text = () => `Evaluated: ${new Date().toISOString()}\n\n${formatLog(d)}`;
+    const save = (name, body, type) => {
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(new Blob([body], { type }));
+      a.download = name; a.click(); URL.revokeObjectURL(a.href);
+    };
+    $("copy").onclick = async () => {
+      try { await navigator.clipboard.writeText(text()); $("copied").textContent = "Copied."; }
+      catch { $("copied").textContent = "Copy was blocked by the browser. Use Download instead."; }
+    };
+    $("dl-txt").onclick = () => save("claim-check-log.txt", text(), "text/plain");
+    $("dl-json").onclick = () => save("claim-check-log.json", JSON.stringify({ evaluatedAt: new Date().toISOString(), reference: $("ref").value, answer: $("ans").value, final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2), "application/json");
+  }
+
+  function evaluate() {
+    const ref = $("ref").value, ans = $("ans").value;
+    if (!ref.trim() || !ans.trim()) {
+      $("out").innerHTML = `<section class="block"><p class="final headline" role="alert">Enter both a reference document and an answer, then press Evaluate.</p></section>`;
       return;
     }
-    $("ref").value = ref.trim();
-    $("ans").value = ans.trim();
-    render(checkAnswer(ref, ans));
+    last = debate(ref, ans);
+    render(last);
+    $("out").scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
-  $("run").addEventListener("click", () => render(checkAnswer($("ref").value, $("ans").value)));
-  $("example").addEventListener("change", (e) => loadExample(e.target.value));
-  loadExample($("example").value);
+  $("entry").addEventListener("submit", (e) => { e.preventDefault(); evaluate(); });
+  $("clear").addEventListener("click", () => { $("ref").value = ""; $("ans").value = ""; $("sample").value = ""; $("out").innerHTML = ""; });
+  $("sample").addEventListener("change", async (e) => {
+    if (!e.target.value) return;
+    try {
+      const [ref, ans] = await Promise.all(["examples/policy.txt", `examples/${e.target.value}.txt`].map((p) =>
+        fetch(p).then((r) => (r.ok ? r.text() : Promise.reject(new Error(`${p}: HTTP ${r.status}`))))));
+      $("ref").value = ref.trim(); $("ans").value = ans.trim();
+    } catch (err) {
+      $("out").innerHTML = `<section class="block"><p class="final headline" role="alert">Could not load the sample (${esc(err.message)}). Serve this folder over http (for example <code>npx serve .</code>), or paste your own text.</p></section>`;
+    }
+  });
 </script>
 </body>
 </html>
