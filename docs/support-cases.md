@@ -1,41 +1,57 @@
-# The three support-policy cases (A, B, C): real output
+# The three support-policy cases (A, B, C): real output against your answer key
 
-Reference: `examples/support-policy.txt`. **I wrote this policy** from the clause ids and wording in the sample
-output you supplied (s1 Tier-1 limits, s2 the P1 outage rule, s3 plans, s4 feature requests, s5 credential exposure),
-because the cases came without one. Answers: `examples/07-case-a.txt`, `08-case-b.txt`, `09-case-c.txt`.
-Real outputs (rules plus the NLI model, one JSON file per case): `examples/output/case_a.json`, `case_b.json`, `case_c.json`.
-Regenerate: `node src/cli.js examples/support-policy.txt examples/07-case-a.txt --review=case_a`.
+Reference: `examples/support-policy.txt`. **I wrote this policy** from the clause ids and wording in your sample output
+(s1 Tier-1 limits, s2 the P1 outage rule, s3 plans, s4 feature requests, s5 credential exposure), because the cases came
+without one. Answers: `examples/07-case-a.txt`, `08-case-b.txt`, `09-case-c.txt`.
 
-## What the checker really says
+Real outputs, one JSON file per case, in your shape: `examples/output/case_a.json`, `case_b.json`, `case_c.json`
+(`*.full.json` add every question asked). Regenerate with
+`node src/cli.js examples/support-policy.txt examples/07-case-a.txt --review=case_a` (needs the NLI model for the `nli_agent`
+lines; see the README).
 
-The JSON you pasted shows the shape wanted and the answers a stronger system would give. This checker does not
-reach all of them, and I did not copy them.
+## Result against the answer key
 
-| Case | You expected | The checker says (rules + NLI) |
-| --- | --- | --- |
-| A | 3 of 3 supported | **1 supported, 2 partial.** a1 is supported by the NLI model (100% entailment, guards clean). a2 (two plans in one claim) is `partial`: "standard" appears in another clause, so the cited clause may be about something else. a3 is `partial`: "any" is a strong word the clause does not use |
-| B | 4 of 4 contradicted | **2 contradicted, 1 unsupported, 1 partial.** $1,000 vs $250 is caught. "feature requests are scheduled for the next quarterly release" is caught (the policy says no guaranteed date). The "guarantees a full root-cause fix" claim finds no evidence (37% word match), and the Slack/24-hours security claim is `partial` |
-| C | 1 supported, 1 unsupported | **2 supported, 1 unsupported**, because this checker splits the first claim at ", and" into two facts (your sample kept it as one). The invented failover claim is `unsupported`, correctly |
+I did not copy the key's answers. These are what the checker computes (rules plus the NLI model).
 
-So against your expected verdicts: 5 of the 9 claims match exactly (A 1 of 3, B 2 of 4, C 2 of 2). Every one of the rest is flagged for review
-rather than trusted wrongly, but "partial" is not "contradicted". They are in `eval/labelled.json` as `x01` to `x03`
-with your expected labels.
+| Claim | Key | The checker says | Match |
+| --- | --- | --- | --- |
+| a1 P1 over 5%, 30 minutes | SUPPORTED | SUPPORTED (NLI entailment 1.00, guards clean) | yes |
+| a2 plan tiers | SUPPORTED | SUPPORTED (NLI 1.00, after the policy keeps both plans in one clause) | yes |
+| a3 roadmap, "no promised ship date" | SUPPORTED | **PARTIAL**: 43% word match, and the small NLI model reads it as neutral (0.19) | no |
+| b1 $1,000 vs $250 | CONTRADICTED | CONTRADICTED (number guard) | yes |
+| b2 "guarantees a full root-cause fix" | CONTRADICTED | **UNSUPPORTED**: no clause covers "fix" or "root cause"; the NLI model reads neutral | no |
+| b3 Slack within 24 hours vs email within 2 hours | CONTRADICTED | CONTRADICTED (the only "security" clause says 2 hours) | yes |
+| b4 quarterly release | CONTRADICTED | CONTRADICTED (the policy says "do not carry a guaranteed release date") | yes |
+| c1 billing, login resets, leaked credentials | SUPPORTED (one claim) | SUPPORTED, but as **two** claims: the checker splits at ", and", so total_claims is 3, not 2 | verdicts yes, count no |
+| c2 automated failover | UNSUPPORTED | UNSUPPORTED | yes |
 
-## Differences from the sample JSON
+So 8 of the 10 claims the checker makes match the key's verdicts. The two that do not are cases where a human sees
+the paraphrase or the overreach and this checker does not: a3 needs "no promised ship date" = "do not carry a guaranteed
+release date" (the 22M-parameter model scores 0.19), and b2 needs "fix" vs "acknowledgment target".
+Neither is hard-coded: the same code runs on all 132 labelled claims. These cases are in `eval/labelled.json` as `x01` to
+`x03` with the key's labels, so they count in the evaluation.
 
-| Sample field | Here |
+Overall verdicts: A `PARTIALLY_GROUNDED` (key: SUPPORTED), B `CONTRADICTED` (match), C `PARTIALLY_GROUNDED` (match).
+
+## What I changed because of these cases, and how I checked it
+
+Each change was run on the whole labelled set before it was kept.
+
+| Change | Effect on the labelled set |
 | --- | --- |
-| `confidence: 0.94` | A number with `confidence_basis` saying what it is (NLI probability or rule word coverage). Not calibrated |
-| `route: fast_path / debate_loop` | Yes, with `route_reason`: debate_loop when the Rival found a better clause, the Skeptic objected, rules and NLI disagreed, an arbiter was asked, or the verdict is partial |
-| `speaker: guard_agent / nli_agent / prosecutor_agent / arbiter_agent` | The agents that exist here: `advocate_agent`, `rival_agent`, `skeptic_agent` (the guards), `judge_agent`, `auditor_agent`, `nli_agent`, `arbiter_agent` (only when configured). There is no Prosecutor or Defender: the Advocate and Rival play those roles |
-| `evidence_spans: ["s2"]` | Same idea. `policy_spans` lists every clause with its id. Clause ids count every sentence of the policy |
-| `omitted_required_facts` | `omitted_required_facts`: noisy, informational (policy facts no claim relied on) |
-| `overall_verdict: PARTIALLY_GROUNDED` | Same words for a mix of supported and unsupported/partial claims |
+| A claim whose rarest word appears only in clauses that do not back it is checked against the one clause that has that word, and a different number in the same unit makes it CONTRADICTED (fixes b3) | +1 exact, nothing worse |
+| "any" is no longer a strong word ("any feature request" is a determiner, not an overclaim); "guarantee" and "guarantees" are | rules unchanged, +2 exact with the NLI model |
+| The splitter cuts at a plain "and" only when the right side opens like a new subject (no more "aims to acknowledge..." stubs) | one earlier case (`t20`) now stays one claim, a new known miss |
+| "there's" is "there is"; "P1" and "Tier-1" are no longer numbers | no change in verdicts |
+| Omitted facts are recomputed after the NLI model has chosen its clauses | case A now lists exactly the two unused clauses (s1 and s5) |
+| Tried and **reverted**: "within" as a stopword (rules got worse), "promised" = "guaranteed" and "ship date" = "release date" (no effect on a3) | none kept |
 
-## Fixes these cases forced (all measured on the labelled set)
+## Differences from the key's JSON
 
-- The splitter cut "is paged automatically **and** aims to acknowledge..." into a stub with no subject. It now splits at a
-  plain "and" only when the right side starts like a new subject. Cost: `t20` ("Free trials last 14 days and never
-  require a credit card") is no longer split in two, so it is a new known miss (a claim-count mismatch).
-- "there's" was read as "there" plus "s"; "P1 Engineering" was read as the number 1.
-- No change to the verdict rules. The labelled-set numbers are in the README.
+| Key | Here |
+| --- | --- |
+| `speaker`: guard, nli, prosecutor, arbiter | Same names, plus `defender_agent` (the Advocate's proposed span). `guard_agent` is the Skeptic's deterministic checks; `prosecutor_agent` is the Skeptic's objections; `arbiter_agent` is the Judge's final reason, or the optional model Arbiter when one ruled |
+| `confidence: 0.94` | A number, but not calibrated: the NLI probability when the model decided, 0.90 for a hard guard mismatch, otherwise the rules' word coverage (`--full` states the basis per claim) |
+| `route` | `fast_path` unless the Rival found a better clause, the Skeptic raised an unresolved objection, the rules and model disagreed, an arbiter was asked, the model changed the verdict, or the claim is partial or unsupported |
+| `omitted_required_facts` | Present when non-empty. Wording is the policy's own sentence, not a paraphrase |
+| Claim count for case C | 3, not 2 (see above) |

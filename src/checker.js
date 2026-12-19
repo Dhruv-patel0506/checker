@@ -61,7 +61,7 @@ const NEGATIONS = new Set(["not", "no", "never", "without", "non", "neither", "n
 
 // Words that make a claim stronger than most policies allow.
 const ABSOLUTES = new Set([
-  "always", "all", "every", "any", "only", "never", "guaranteed", "unlimited",
+  "always", "all", "every", "only", "never", "guaranteed", "guarantee", "guarantees", "unlimited",
   "lifetime", "free", "anyone", "anytime", "immediately", "instantly", "everything",
 ]);
 
@@ -194,7 +194,7 @@ export function splitUnits(text, opts = {}) {
 // "5 to 7 business days" -> {lo:5, hi:7, unit:"day"};  "$6" -> {lo:6, unit:"dollar"}
 export function quantities(normalised) {
   const re =
-    /(?<![a-z0-9.])(\d+(?:\.\d+)?)(?:\s*(?:-|\u2013|to|or)\s*(\d+(?:\.\d+)?))?(?:\s+(business|calendar|working))?(?:\s+([a-z]+))?/g;
+    /(?<![a-z0-9.])(?<![a-z]-)(\d+(?:\.\d+)?)(?:\s*(?:-|\u2013|to|or)\s*(\d+(?:\.\d+)?))?(?:\s+(business|calendar|working))?(?:\s+([a-z]+))?/g;
   const found = [];
   for (const m of normalised.matchAll(re)) {
     const unitWord = m[4] && !STOPWORDS.has(m[4]) ? stem(m[4]) : null;
@@ -336,6 +336,21 @@ function actorsIn(normalised) {
   return out;
 }
 
+// The claim's rarest word lives only in clauses that do not back the claim. If exactly one such clause has a number in
+// the same unit as a claim number but a different value, that clause is the claim's real subject and the number is wrong.
+function keyWordConflict(top, claimContent, claimQs, ref) {
+  if (claimQs.length === 0) return null;
+  const hits = [];
+  ref.units.forEach((unit, index) => {
+    if (!unit.content.has(top.stem)) return;
+    const mismatch = claimQs.some((q) => q.unit && compareQuantity(q, unit.quantities).status === "mismatch" && unit.quantities.some((e) => e.unit === q.unit));
+    if (mismatch) hits.push({ unit, index });
+  });
+  if (hits.length !== 1) return null;
+  const { unit, index } = hits[0];
+  return { ...coverage(claimContent, unit.content, ref.weight, claimQs, unit.quantities, ref.numberWeight), unit, index };
+}
+
 // --------------------------------------------------------------------- Skeptic
 
 // Each check returns {check, status: ok|warn|fail, note}. "fail" = the document says otherwise.
@@ -447,6 +462,9 @@ function judge(found, sk) {
   const warnings = sk.checks.filter((c) => c.status !== "ok").map((c) => c.note);
   const hardFails = sk.checks.filter((c) => c.status === "fail").map((c) => c.note);
 
+  if (sk.keyConflict && hardFails.length) {
+    return { verdict: "contradicted", reason: `The only clause that mentions "${sk.keyConflict}" says something different: ${hardFails.join("; ")}.` };
+  }
   if (found.shared === 0) {
     return { verdict: "off_topic", reason: "Shares no content word with the document. No evidence found; it may simply be unrelated." };
   }
@@ -487,6 +505,7 @@ export function analyseClaim(text, index, total, ref) {
   trace.push({ role: "Finder", note: `closest clause #${found.index + 1}, ${Math.round(found.score * 100)}% weighted word match` });
 
   let missingKeyWord = null;
+  let keyConflict = null;
   let swap = null;
   if (found.shared > 0 && found.score >= THRESHOLDS.partial) {
     const { top, anchor } = anchorClause(found, content, claimQs, ref);
@@ -495,11 +514,19 @@ export function analyseClaim(text, index, total, ref) {
       found = anchor;
       trace.push({ role: "Finder", note: `"${top.word}" is a key word the first clause lacks; clause #${found.index + 1} has it, so that clause is used instead` });
     } else if (top) {
-      missingKeyWord = top.word;
+      // No clause backs the claim, but a clause that shares its rarest word may give a different number in the
+      // same unit ("security incidents ... within 24 hours" vs the only "security" clause: "within 2 hours").
+      const conflict = keyWordConflict(top, content, claimQs, ref);
+      if (conflict) {
+        keyConflict = top.word;
+        found = conflict;
+        trace.push({ role: "Finder", note: `"${top.word}" appears only in clause #${found.index + 1}, which gives a different number in the same unit, so that clause is checked` });
+      } else missingKeyWord = top.word;
     }
   }
 
   const sk = skeptic(norm, claimQs, found.unit, missingKeyWord);
+  sk.keyConflict = keyConflict;
   for (const c of sk.checks) trace.push({ role: "Skeptic", note: `${c.check} [${c.status}]: ${c.note}` });
   const j = judge(found, sk);
   trace.push({ role: "Judge", note: `${j.verdict}: ${j.reason}` });
@@ -523,6 +550,27 @@ function claimRecord(a) {
 }
 
 // Full analysis: the reference, one analysis per claim, and the public result.
+// Stretch: reference limits/conditions no claim touched. Informational and noisy, so only reported when the
+// answer is on topic at all (an unrelated answer "omits" everything). A clause counts as touched when a claim
+// that is supported, contradicted or partly backed cites it. `evidenceOf(i)` lets a later layer (the NLI model)
+// say which clause it settled on.
+export function omittedFacts(ref, analyses, claims, evidenceOf = (a) => a.found.index) {
+  const usedEvidence = new Set(
+    analyses
+      .filter((a, i) => !a.trivial && ["supported", "contradicted", "partial"].includes(claims[i].verdict))
+      .map((a, _i) => evidenceOf(a, claims[a.index])),
+  );
+  const keyPattern = /\b(?:must|required|only|unless|not|never)\b/;
+  const answerIsOnTopic = claims.some((c) => ["supported", "partial", "contradicted"].includes(c.verdict));
+  return (answerIsOnTopic ? ref.units : [])
+    .map((u, i) => ({ u, i }))
+    .filter(({ u, i }) => !usedEvidence.has(i) && u.content.size >= 2 && (u.quantities.length > 0 || keyPattern.test(u.norm)))
+    .map(({ u }) => ({
+      fact: u.text,
+      reason: "Document states a limit or condition that no claim in the answer relies on. Informational: leaving a detail out is not always an error.",
+    }));
+}
+
 export function analyse(reference, answer) {
   const ref = buildReference(reference);
   const claimTexts = splitUnits(answer);
@@ -534,21 +582,7 @@ export function analyse(reference, answer) {
     warnings.push("The reference has no checkable text, so every claim will show as unsupported. Check that the right document was loaded.");
   }
 
-  const usedEvidence = new Set(
-    analyses.filter((a) => !a.trivial && (a.j.verdict === "supported" || a.j.verdict === "contradicted")).map((a) => a.found.index),
-  );
-
-  // Stretch: reference limits/conditions no claim touched. Informational and noisy, so only
-  // reported when the answer is on topic at all (an unrelated answer "omits" everything).
-  const keyPattern = /\b(?:must|required|only|unless|not|never)\b/;
-  const answerIsOnTopic = claims.some((c) => ["supported", "partial", "contradicted"].includes(c.verdict));
-  const omitted = (answerIsOnTopic ? ref.units : [])
-    .map((u, i) => ({ u, i }))
-    .filter(({ u, i }) => !usedEvidence.has(i) && u.content.size >= 2 && (u.quantities.length > 0 || keyPattern.test(u.norm)))
-    .map(({ u }) => ({
-      fact: u.text,
-      reason: "Document states a limit or condition that no claim in the answer relies on. Informational: leaving a detail out is not always an error.",
-    }));
+  const omitted = omittedFacts(ref, analyses, claims);
 
   return { ref, analyses, result: { ...summarise(claims), claims, omitted, warnings } };
 }

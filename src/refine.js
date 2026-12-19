@@ -1,6 +1,6 @@
 // The NLI second opinion itself: pure functions, no Node-only imports, so the same code runs in the
 // CLI, in tests and in the browser page. Loading the model lives in nli.js (Node) and nli-browser.js.
-import { guardAgainst, summarise, THRESHOLDS as RULE } from "./checker.js";
+import { guardAgainst, summarise, omittedFacts, THRESHOLDS as RULE } from "./checker.js";
 
 export const MODEL = "Xenova/nli-deberta-v3-xsmall";
 export const THRESHOLDS = { entail: 0.85, contradict: 0.9 };
@@ -151,5 +151,10 @@ export async function refine(bundle, nli, { arbiter = null, thresholds = THRESHO
     } else rec.trace.push({ role: "Judge", note: `kept ${before}` });
   }
 
-  return { ...result, ...summarise(claims), claims, nliChanged: claims.filter((c, i) => c.verdict !== result.claims[i].verdict).length };
+  // Which clauses did the claims rely on, now that the model may have moved some of them?
+  const omitted = omittedFacts(ref, analyses, claims, (a, rec) => {
+    const i = rec.evidence ? ref.units.findIndex((u) => u.text === rec.evidence) : -1;
+    return i >= 0 ? i : a.found.index;
+  });
+  return { ...result, omitted, ...summarise(claims), claims, nliChanged: claims.filter((c, i) => c.verdict !== result.claims[i].verdict).length };
 }

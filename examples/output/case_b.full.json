@@ -1,0 +1,732 @@
+{
+  "case_id": "case_b",
+  "overall_verdict": "CONTRADICTED",
+  "summary": {
+    "total_claims": 4,
+    "supported": 0,
+    "partial": 0,
+    "unsupported": 1,
+    "contradicted": 3
+  },
+  "omitted_required_facts": [
+    "If an outage affects more than 5% of active users, P1 Engineering is escalated automatically with a 30-minute initial acknowledgment target",
+    "Standard accounts receive email support with a response within 1 business day, while Annual Plus customers get a dedicated Slack channel and 24/7 phone support"
+  ],
+  "claims": [
+    {
+      "claim_id": "b1",
+      "claim_text": "Tier-1 agents can refund billing disputes up to $1,000 on the spot",
+      "final_verdict": "CONTRADICTED",
+      "confidence": 0.9,
+      "route": "fast_path",
+      "decision_log": [
+        {
+          "speaker": "guard_agent",
+          "question": "Do the numeric thresholds match the policy spans?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "reason": "Numeric mismatch: answer says $1000, document says $250."
+        },
+        {
+          "speaker": "nli_agent",
+          "question": "Does the policy entail this claim?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "reason": "Neutral: the policy neither entails nor contradicts the claim (entailment 0.00, contradiction 0.09, neutral 0.91)."
+        }
+      ],
+      "confidence_basis": "fixed score for a deterministic guard mismatch",
+      "route_reason": "every check agreed with no objection",
+      "reason": "The cited clause says something different: answer says $1000, document says $250.",
+      "evidence_spans": [
+        "s1"
+      ],
+      "full_log": [
+        {
+          "round": "1. Proposal",
+          "speaker": "advocate_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": null,
+          "reason": "I propose clause #1: \"Tier-1 support handles billing disputes under $250 and password resets\". It covers 50% of the claim's words (rarer words count more). I argue the claim is backed by it."
+        },
+        {
+          "round": "2. Rival search",
+          "speaker": "advocate_agent",
+          "asked_by": "rival_agent",
+          "question": "Does your clause lack any claim word that the document uses in a different clause?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "No. Every claim word that appears in the document is in my clause."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Do all numbers in the claim match your clause, with the same unit?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "fail",
+          "reason": "No. Answer says $1000, document says $250."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does your clause agree with the claim on yes or no (not, no, cannot)?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. Negation agrees."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Are the claim's direction words consistent with your clause (over/under, full/partial, before/after)?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No opposite direction words."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does the claim say the same side (we or you) does the action as your clause does?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No change in who does the action."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does the claim keep every condition your clause states (except, unless, only)?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No dropped conditions."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does the claim avoid strong words (always, free, every, any) that your clause does not use?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No unsupported strong words."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does your clause contain the claim's rarest word that the document uses?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. Cited clause has the claim's key words."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "contradicted",
+          "reason": "Verdict from the rules: CONTRADICTED. The cited clause says something different: answer says $1000, document says $250."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your verdict point to a quoted clause when it vouches for or rebuts the claim?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "Yes. Quoted clause: \"Tier-1 support handles billing disputes under $250 and password resets\"."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your wording avoid calling the claim true or false, and say what was actually checked?",
+          "evidence_spans": [],
+          "stance": "ok",
+          "reason": "Yes. It reports what was found in the document and does not say the claim is true or false."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "What evidence would change your verdict?",
+          "evidence_spans": [],
+          "stance": "info",
+          "reason": "If the cited clause turns out to be about a different subject than the claim, or another clause says the claim is allowed, it would move to partial or supported."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does the clause the rules cited (#1) entail, contradict, or say nothing about the claim?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "info",
+          "reason": "Entailment 0%, contradiction 9%, neutral 91%."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does any other clause entail the claim better?",
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "ok",
+          "reason": "No. The cited clause is also the best match (0% entailment)."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s1"
+          ],
+          "stance": "contradicted",
+          "reason": "Final verdict: CONTRADICTED. The NLI model did not change it."
+        }
+      ]
+    },
+    {
+      "claim_id": "b2",
+      "claim_text": "P1 Engineering guarantees a full root-cause fix within 30 minutes for any outage",
+      "final_verdict": "UNSUPPORTED",
+      "confidence": 0.64,
+      "route": "debate_loop",
+      "decision_log": [
+        {
+          "speaker": "nli_agent",
+          "question": "Does the policy entail this claim?",
+          "evidence_spans": [
+            "s2"
+          ],
+          "reason": "Neutral: the policy neither entails nor contradicts the claim (entailment 0.01, contradiction 0.01, neutral 0.98)."
+        },
+        {
+          "speaker": "defender_agent",
+          "question": "Which span backs the claim?",
+          "evidence_spans": [
+            "s2"
+          ],
+          "reason": "Proposed clause 2, covering 36% of the claim's words."
+        },
+        {
+          "speaker": "prosecutor_agent",
+          "question": "Does any policy span cover this claim?",
+          "evidence_spans": [],
+          "reason": "No evidence found. Closest clause covers only 36% of the claim; not found in document: guarantees, full, root, cause."
+        },
+        {
+          "speaker": "arbiter_agent",
+          "question": "Did the defender supply a span that settles the objection?",
+          "evidence_spans": [],
+          "reason": "No evidence found. Closest clause covers only 36% of the claim; not found in document: guarantees, full, root, cause."
+        }
+      ],
+      "confidence_basis": "1 minus rule word coverage of the closest clause",
+      "route_reason": "no clause settles it, so the prosecutor and arbiter confirm there is no backing span",
+      "reason": "No evidence found. Closest clause covers only 36% of the claim; not found in document: guarantees, full, root, cause.",
+      "evidence_spans": [],
+      "full_log": [
+        {
+          "round": "1. Proposal",
+          "speaker": "advocate_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s2"
+          ],
+          "stance": null,
+          "reason": "I propose clause #2: \"If an outage affects more than 5% of active users, P1 Engineering is escalated automatically with a 30-minute initial acknowledgment target\". It covers 36% of the claim's words (rarer words count more). I argue the claim is backed by it."
+        },
+        {
+          "round": "2. Rival search",
+          "speaker": "rival_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [],
+          "stance": null,
+          "reason": "Skipped: the closest clause covers only 36% of the claim, so no other clause is worth comparing."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "skeptic_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [],
+          "stance": null,
+          "reason": "Skipped: clause #2 covers only 36% of the claim, so it cannot back it whatever else is true."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s2"
+          ],
+          "stance": "unsupported",
+          "reason": "Verdict from the rules: UNSUPPORTED. No evidence found. Closest clause covers only 36% of the claim; not found in document: guarantees, full, root, cause."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your verdict point to a quoted clause when it vouches for or rebuts the claim?",
+          "evidence_spans": [],
+          "stance": "ok",
+          "reason": "No clause is cited as proof, and that is correct here: the nearest clause is shown only as context."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your wording avoid calling the claim true or false, and say what was actually checked?",
+          "evidence_spans": [],
+          "stance": "ok",
+          "reason": "Yes. It reports what was found in the document and does not say the claim is true or false."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "What evidence would change your verdict?",
+          "evidence_spans": [],
+          "stance": "info",
+          "reason": "A clause that mentions guarantees, full, root, cause and says the same thing would move it to partial or supported."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does the clause the rules cited (#2) entail, contradict, or say nothing about the claim?",
+          "evidence_spans": [
+            "s2"
+          ],
+          "stance": "info",
+          "reason": "Entailment 1%, contradiction 1%, neutral 98%."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does any other clause entail the claim better?",
+          "evidence_spans": [
+            "s2"
+          ],
+          "stance": "ok",
+          "reason": "No. The cited clause is also the best match (1% entailment)."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s2"
+          ],
+          "stance": "unsupported",
+          "reason": "Final verdict: UNSUPPORTED. The NLI model did not change it."
+        }
+      ]
+    },
+    {
+      "claim_id": "b3",
+      "claim_text": "Security incidents should be posted in your dedicated Slack channel within 24 hours",
+      "final_verdict": "CONTRADICTED",
+      "confidence": 0.9,
+      "route": "fast_path",
+      "decision_log": [
+        {
+          "speaker": "guard_agent",
+          "question": "Do the numeric thresholds match the policy spans?",
+          "evidence_spans": [
+            "s5"
+          ],
+          "reason": "Numeric mismatch: answer says 24 hours, document says 2 hours."
+        },
+        {
+          "speaker": "nli_agent",
+          "question": "Does the policy entail this claim?",
+          "evidence_spans": [
+            "s5"
+          ],
+          "reason": "Neutral: the policy neither entails nor contradicts the claim (entailment 0.01, contradiction 0.18, neutral 0.81)."
+        }
+      ],
+      "confidence_basis": "fixed score for a deterministic guard mismatch",
+      "route_reason": "every check agreed with no objection",
+      "reason": "The only clause that mentions \"security\" says something different: answer says 24 hours, document says 2 hours.",
+      "evidence_spans": [
+        "s5"
+      ],
+      "full_log": [
+        {
+          "round": "1. Proposal",
+          "speaker": "advocate_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s3"
+          ],
+          "stance": null,
+          "reason": "I propose clause #3: \"Standard accounts receive email support with a response within 1 business day, while Annual Plus customers get a dedicated Slack channel and 24/7 phone support\". It covers 50% of the claim's words (rarer words count more). I argue the claim is backed by it."
+        },
+        {
+          "round": "2. Rival search",
+          "speaker": "rival_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [],
+          "stance": null,
+          "reason": "Skipped: the closest clause covers only 32% of the claim, so no other clause is worth comparing."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "skeptic_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [],
+          "stance": null,
+          "reason": "Skipped: clause #5 covers only 32% of the claim, so it cannot back it whatever else is true."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s5"
+          ],
+          "stance": "contradicted",
+          "reason": "Verdict from the rules: CONTRADICTED. The only clause that mentions \"security\" says something different: answer says 24 hours, document says 2 hours."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your verdict point to a quoted clause when it vouches for or rebuts the claim?",
+          "evidence_spans": [
+            "s5"
+          ],
+          "stance": "ok",
+          "reason": "Yes. Quoted clause: \"Suspected credential exposure must be reported by email to security@company.example within 2 hours\"."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your wording avoid calling the claim true or false, and say what was actually checked?",
+          "evidence_spans": [],
+          "stance": "ok",
+          "reason": "Yes. It reports what was found in the document and does not say the claim is true or false."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "What evidence would change your verdict?",
+          "evidence_spans": [],
+          "stance": "info",
+          "reason": "If the cited clause turns out to be about a different subject than the claim, or another clause says the claim is allowed, it would move to partial or supported."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does the clause the rules cited (#5) entail, contradict, or say nothing about the claim?",
+          "evidence_spans": [
+            "s5"
+          ],
+          "stance": "info",
+          "reason": "Entailment 1%, contradiction 18%, neutral 81%."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does any other clause entail the claim better?",
+          "evidence_spans": [
+            "s3"
+          ],
+          "stance": "info",
+          "reason": "Yes. Clause #3 (\"Standard accounts receive email support with a response within 1 business day, while Annual Plus customers get a dedicated Slack channel and 24/7 phone support\") entails it at 1%."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s5"
+          ],
+          "stance": "contradicted",
+          "reason": "Final verdict: CONTRADICTED. The NLI model did not change it."
+        }
+      ]
+    },
+    {
+      "claim_id": "b4",
+      "claim_text": "feature requests are scheduled for the next quarterly release",
+      "final_verdict": "CONTRADICTED",
+      "confidence": 0.9,
+      "route": "fast_path",
+      "decision_log": [
+        {
+          "speaker": "guard_agent",
+          "question": "Do the yes/no, direction, who-acts, exception and strong-word checks agree with the policy span?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "reason": "Answer and document disagree on negation (not / no / cannot)."
+        },
+        {
+          "speaker": "nli_agent",
+          "question": "Does the policy entail this claim?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "reason": "Neutral: the policy neither entails nor contradicts the claim (entailment 0.00, contradiction 0.06, neutral 0.94)."
+        }
+      ],
+      "confidence_basis": "fixed score for a deterministic guard mismatch",
+      "route_reason": "every check agreed with no objection",
+      "reason": "The cited clause says something different: answer and document disagree on negation (not / no / cannot).",
+      "evidence_spans": [
+        "s4"
+      ],
+      "full_log": [
+        {
+          "round": "1. Proposal",
+          "speaker": "advocate_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": null,
+          "reason": "I propose clause #4: \"Feature requests are added to the roadmap backlog and do not carry a guaranteed release date\". It covers 43% of the claim's words (rarer words count more). I argue the claim is backed by it."
+        },
+        {
+          "round": "2. Rival search",
+          "speaker": "advocate_agent",
+          "asked_by": "rival_agent",
+          "question": "Does your clause lack any claim word that the document uses in a different clause?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "No. Every claim word that appears in the document is in my clause."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Do all numbers in the claim match your clause, with the same unit?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No numbers in the claim."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does your clause agree with the claim on yes or no (not, no, cannot)?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "fail",
+          "reason": "No. Answer and document disagree on negation (not / no / cannot)."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Are the claim's direction words consistent with your clause (over/under, full/partial, before/after)?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No opposite direction words."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does the claim say the same side (we or you) does the action as your clause does?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No change in who does the action."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does the claim keep every condition your clause states (except, unless, only)?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No dropped conditions."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does the claim avoid strong words (always, free, every, any) that your clause does not use?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. No unsupported strong words."
+        },
+        {
+          "round": "3. Cross-examination",
+          "speaker": "advocate_agent",
+          "asked_by": "skeptic_agent",
+          "question": "Does your clause contain the claim's rarest word that the document uses?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. Cited clause has the claim's key words."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "contradicted",
+          "reason": "Verdict from the rules: CONTRADICTED. The cited clause says something different: answer and document disagree on negation (not / no / cannot)."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your verdict point to a quoted clause when it vouches for or rebuts the claim?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "Yes. Quoted clause: \"Feature requests are added to the roadmap backlog and do not carry a guaranteed release date\"."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "Does your wording avoid calling the claim true or false, and say what was actually checked?",
+          "evidence_spans": [],
+          "stance": "ok",
+          "reason": "Yes. It reports what was found in the document and does not say the claim is true or false."
+        },
+        {
+          "round": "4. Verdict and audit",
+          "speaker": "judge_agent",
+          "asked_by": "auditor_agent",
+          "question": "What evidence would change your verdict?",
+          "evidence_spans": [],
+          "stance": "info",
+          "reason": "If the cited clause turns out to be about a different subject than the claim, or another clause says the claim is allowed, it would move to partial or supported."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does the clause the rules cited (#4) entail, contradict, or say nothing about the claim?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "info",
+          "reason": "Entailment 0%, contradiction 6%, neutral 94%."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "nli_agent",
+          "asked_by": "judge_agent",
+          "question": "Does any other clause entail the claim better?",
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "ok",
+          "reason": "No. The cited clause is also the best match (0% entailment)."
+        },
+        {
+          "round": "5. NLI second opinion",
+          "speaker": "judge_agent",
+          "asked_by": null,
+          "question": null,
+          "evidence_spans": [
+            "s4"
+          ],
+          "stance": "contradicted",
+          "reason": "Final verdict: CONTRADICTED. The NLI model did not change it."
+        }
+      ]
+    }
+  ],
+  "tiers_used": [
+    "rules",
+    "nli (Xenova/nli-deberta-v3-xsmall)"
+  ],
+  "policy_spans": [
+    {
+      "id": "s1",
+      "text": "Tier-1 support handles billing disputes under $250 and password resets"
+    },
+    {
+      "id": "s2",
+      "text": "If an outage affects more than 5% of active users, P1 Engineering is escalated automatically with a 30-minute initial acknowledgment target"
+    },
+    {
+      "id": "s3",
+      "text": "Standard accounts receive email support with a response within 1 business day, while Annual Plus customers get a dedicated Slack channel and 24/7 phone support"
+    },
+    {
+      "id": "s4",
+      "text": "Feature requests are added to the roadmap backlog and do not carry a guaranteed release date"
+    },
+    {
+      "id": "s5",
+      "text": "Suspected credential exposure must be reported by email to security@company.example within 2 hours"
+    }
+  ],
+  "note": "Five agents are rule-based roles; the NLI agent is a small trained model running locally (it is the only non-rule agent, and it cannot override the guards).  'Unsupported' means no evidence found in the document, not that the claim is false. 'Supported' means the words match and no check raised a flag, not that the claim is true."
+}

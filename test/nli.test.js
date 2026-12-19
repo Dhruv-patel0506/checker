@@ -135,24 +135,45 @@ test("agents: without a model nothing about NLI appears (same discussion as befo
   assert.equal(d.agents.length, 6);
 });
 
-test("report: one record per claim with id, verdict, confidence, route, and a log of question, clause ids and reason", async () => {
+test("report: exactly the answer-key shape by default, with the roles named guard / nli / defender / prosecutor / arbiter", async () => {
   const d = await debateWithNli(policy, "Items can be returned within 30 days of delivery for a full refund. Gift cards are non-refundable.", fake([]));
   const r = reviewReport(d, { caseId: "case_x" });
+  assert.deepEqual(Object.keys(r).filter((k) => k !== "omitted_required_facts"), ["case_id", "overall_verdict", "summary", "claims"]);
+  assert.deepEqual(Object.keys(r.summary), ["total_claims", "supported", "partial", "unsupported", "contradicted"]);
   assert.equal(r.case_id, "case_x");
   assert.equal(r.summary.total_claims, 2);
-  assert.deepEqual(r.tiers_used, ["rules", "nli (fake)"]);
   const [c1, c2] = r.claims;
+  assert.deepEqual(Object.keys(c1), ["claim_id", "claim_text", "final_verdict", "confidence", "route", "decision_log"]);
   assert.equal(c1.claim_id, "x1");
   assert.equal(c1.final_verdict, "CONTRADICTED");
   assert.equal(c2.final_verdict, "SUPPORTED");
+  const speakers = new Set(r.claims.flatMap((c) => c.decision_log.map((l) => l.speaker)));
+  for (const sp of speakers) assert.ok(["guard_agent", "nli_agent", "defender_agent", "prosecutor_agent", "arbiter_agent"].includes(sp), sp);
   for (const c of r.claims) {
     assert.ok(typeof c.confidence === "number" && c.confidence >= 0 && c.confidence <= 1);
     assert.ok(["fast_path", "debate_loop"].includes(c.route));
-    assert.ok(c.decision_log.length >= 5);
-    assert.ok(c.decision_log.some((l) => l.speaker === "skeptic_agent" || l.asked_by === "skeptic_agent"));
+    assert.ok(c.decision_log.length >= 1);
+    for (const l of c.decision_log) assert.deepEqual(Object.keys(l), ["speaker", "question", "evidence_spans", "reason"]);
+    assert.ok(c.decision_log.some((l) => l.speaker === "guard_agent"));
     assert.ok(c.decision_log.some((l) => l.speaker === "nli_agent" && l.evidence_spans.length));
-    assert.ok(c.decision_log.filter((l) => l.question).every((l) => l.asked_by && l.reason));
   }
+  assert.match(c1.decision_log.find((l) => l.speaker === "guard_agent").reason, /Numeric mismatch.*30.*14/);
+  assert.equal(c1.route, "fast_path");
+});
+
+test("report: detail=true adds the policy spans, the reason for confidence and route, and every question asked", async () => {
+  const d = await debateWithNli(policy, "Items can be returned within 30 days of delivery for a full refund.", fake([]));
+  const r = reviewReport(d, { caseId: "case_x", detail: true });
+  assert.deepEqual(r.tiers_used, ["rules", "nli (fake)"]);
   assert.ok(r.policy_spans.length > 5 && r.policy_spans[0].id === "s1");
-  assert.match(c1.decision_log.find((l) => /numbers/i.test(l.question ?? "") || /numbers in the claim/.test(l.question ?? "")).reason, /30|14/);
+  const [c] = r.claims;
+  assert.ok(c.confidence_basis && c.route_reason && c.full_log.length >= 10);
+  assert.ok(c.full_log.every((l) => "round" in l && "asked_by" in l));
+});
+
+test("report: the omitted facts are the clauses no claim relied on, after the NLI model has settled on its clauses", async () => {
+  const d = await debateWithNli(policy, "Gift cards are non-refundable.", fake([["Gift cards", { entailment: 0.97 }]]));
+  const r = reviewReport(d, { caseId: "case_y" });
+  assert.ok(r.omitted_required_facts.length > 0);
+  assert.ok(!r.omitted_required_facts.some((f) => /Gift cards/.test(f)));
 });

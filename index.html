@@ -177,7 +177,7 @@
       });
       html += `</tbody></table></div>`;
     }
-    html += `<div class="bar"><button type="button" id="copy">Copy log</button><button type="button" id="dl-txt">Download log (.txt)</button><button type="button" id="dl-json">Download log (.json)</button><button type="button" id="dl-review">Download review JSON</button><span class="note" id="copied" role="status"></span></div></section>`;
+    html += `<div class="bar"><button type="button" id="copy">Copy log</button><button type="button" id="dl-txt">Download log (.txt)</button><button type="button" id="dl-json">Download log (.json)</button><button type="button" id="dl-review">Download review JSON</button><button type="button" id="dl-review-full">Download review JSON (with every question)</button><span class="note" id="copied" role="status"></span></div></section>`;
     $("out").innerHTML = html;
 
     const text = () => `Evaluated: ${new Date().toISOString()}\n\n${formatLog(d)}`;
@@ -191,7 +191,9 @@
       catch { $("copied").textContent = "Copy was blocked by the browser. Use Download instead."; }
     };
     $("dl-txt").onclick = () => save("claim-check-log.txt", text(), "text/plain");
-    $("dl-review").onclick = () => save("claim-check-review.json", JSON.stringify(reviewReport(d, { caseId: $("sample").value ? $("sample").value.replace(/^\d+-/, "").replace("-", "_") : "case" }), null, 2), "application/json");
+    const caseId = () => ($("sample").value ? $("sample").value.replace(/^\d+-/, "").replace("-", "_") : "case");
+    $("dl-review").onclick = () => save("claim-check-review.json", JSON.stringify(reviewReport(d, { caseId: caseId() }), null, 2), "application/json");
+    $("dl-review-full").onclick = () => save("claim-check-review-full.json", JSON.stringify(reviewReport(d, { caseId: caseId(), detail: true }), null, 2), "application/json");
     $("dl-json").onclick = () => save("claim-check-log.json", JSON.stringify({ evaluatedAt: new Date().toISOString(), reference: $("ref").value, answer: $("ans").value, final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2), "application/json");
   }
 

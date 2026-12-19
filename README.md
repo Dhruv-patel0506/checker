@@ -10,7 +10,7 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 68 tests (Node 18+; nothing to install)
+npm test         # 70 tests (Node 18+; nothing to install)
 npm run agents   # agent discussion for one example: who asked what, and the reasons given
 npm run eval     # scores the checker against 116 hand-labelled answers
 npm run eval:nli # same, with the optional NLI model as a second opinion (needs the model, see below)
@@ -124,9 +124,9 @@ numbers on the fresh set, is in [`docs/paraphrase-work.md`](docs/paraphrase-work
 | --- | --- |
 | Measure (132 claims) | Rules only (default) | Rules + NLI model (optional) |
 | --- | --- | --- |
-| Exact verdict matches a human label (5 labels, strict) | 68 (52%) | 92 (70%) |
+| Exact verdict matches a human label (5 labels, strict) | 69 (52%) | 94 (71%) |
 | Claims that should be flagged and were (not marked `supported`) | 66 of 67 | 66 of 67 |
-| Claims that are fine and were trusted (`supported`) | 31 of 63 | 43 of 63 |
+| Claims that are fine and were trusted (`supported`) | 31 of 63 | 44 of 63 |
 | Wrong claim marked `supported` | 1 (b25) | 1 (b25) |
 
 The optional NLI layer is described [below](#optional-nli-layer-local-model-no-api). Its gain is real but must be
@@ -205,9 +205,11 @@ uploaded. Tick the box off to stay rules-only. If the download fails, the rules-
 
 **The agent log** now records, for every question, who asked, who answered, which clause ids (`s1`, `s2`, ...) were
 looked at and the reason. `--agents` includes the NLI round when the model is ready. `--review=case_a` (or the page's
-"Download review JSON" button) writes one JSON record per claim: `claim_id`, `final_verdict`, `confidence` (with the
-basis stated; not a calibrated probability), `route` (`fast_path` or `debate_loop`, with the reason), `evidence_spans`
-and the full `decision_log`. Real outputs for the three support-policy cases are in `examples/output/`
+"Download review JSON" button) writes the answer-key shape: `case_id`, `overall_verdict`, `summary`,
+`omitted_required_facts`, and per claim `claim_id`, `claim_text`, `final_verdict`, `confidence`, `route` (`fast_path` or
+`debate_loop`) and a `decision_log` of `{speaker, question, evidence_spans, reason}` where the speakers are
+`guard_agent`, `nli_agent`, `defender_agent`, `prosecutor_agent`, `arbiter_agent`. `--full` (or the second button) adds the
+policy spans, why each confidence and route came out as they did, and every question asked. Real outputs for the three support-policy cases are in `examples/output/`
 (see `docs/support-cases.md`).
 
 ## One thing I'd change

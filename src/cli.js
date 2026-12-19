@@ -3,7 +3,7 @@
 //   node src/cli.js <reference.txt> <answer.txt> [--json] [--trace]
 //   node src/cli.js <reference.txt> <answer.txt> --agents [--json]
 //                                     agent discussion: who asked what, and the reasons given
-//   node src/cli.js <ref> <ans> --review=case_a   the review JSON: per claim, the log of every question, spans and reason
+//   node src/cli.js <ref> <ans> --review=case_a [--full]   the review JSON (answer-key shape); --full adds the policy spans and every question asked
 //   node src/cli.js --demo            run every example in examples/
 // NLI layer (optional, off the critical path): on the first run the model download starts in the
 // background and this run uses the rule-based checks; later runs use the model. --nli=off (or
@@ -92,7 +92,7 @@ else {
     const d = nli ? await debateWithNli(read(files[0]), read(files[1]), nli, { arbiter: makeArbiter() }) : debate(read(files[0]), read(files[1]));
     if (review) {
       const id = review.split("=")[1] ?? "case";
-      console.log(JSON.stringify(reviewReport(d, { caseId: id }), null, 2));
+      console.log(JSON.stringify(reviewReport(d, { caseId: id, detail: args.includes("--full") }), null, 2));
     } else console.log(args.includes("--json") ? JSON.stringify({ final: d.final, claims: d.claims, ledger: d.ledger, log: d.log }, null, 2) : formatLog(d));
     process.exit(0);
   }
