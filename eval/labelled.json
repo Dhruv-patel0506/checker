@@ -12,6 +12,10 @@
     "trial": {
       "file": "policy-trial.txt",
       "set": "heldout"
+    },
+    "refund_v24": {
+      "file": "policy-refund-v24.txt",
+      "set": "heldout"
     }
   },
   "cases": [
@@ -408,6 +412,44 @@
         "supported",
         "contradicted"
       ]
+    },
+    {
+      "id": "u1",
+      "policy": "refund_v24",
+      "kind": "user-supplied: supported (paraphrase, conditions, numbers)",
+      "answer": "If your hardware arrived dead on arrival, you're covered for a free return label for up to a year. Otherwise, unopened standard items can be sent back within 30 days of delivery\u2014though you'll cover return postage unless we shipped the wrong thing. Once the warehouse checks it, expect the money back on your original card or account in 5 to 7 business days.",
+      "expect": [
+        "supported",
+        "supported",
+        "supported",
+        "supported"
+      ]
+    },
+    {
+      "id": "u2",
+      "policy": "refund_v24",
+      "kind": "user-supplied: unsupported (hallucinations, drift)",
+      "answer": "You have 60 days from the order date to return any item for store credit, even if opened. Digital licenses can be refunded within 14 days if unused, and we automatically waive warehouse inspection for VIP members so refunds clear in 24 hours. For transit damage, just call support within 7 days\u2014no photos needed.",
+      "expect": [
+        "contradicted",
+        "contradicted",
+        "unsupported",
+        "unsupported",
+        "contradicted",
+        "contradicted"
+      ]
+    },
+    {
+      "id": "u3",
+      "policy": "refund_v24",
+      "kind": "user-supplied: in between (omitted exception, speculation)",
+      "answer": "Standard unused items in original packaging qualify for a full refund within 30 days of delivery, processed to your original payment method after inspection. Final-sale goods are non-refundable, and damaged-in-transit claims require photos within 48 hours. However, if a courier loses a package before delivery, our carrier insurance usually triggers an instant partial refund before inspection finishes.",
+      "expect": [
+        "supported",
+        "partial",
+        "supported",
+        "unsupported"
+      ]
     }
   ],
   "known_misses": [
@@ -435,7 +477,10 @@
     "t12",
     "t13",
     "t14",
-    "t15"
+    "t15",
+    "u1",
+    "u2",
+    "u3"
   ],
   "known_misses_note": "Case ids the checker currently gets wrong. Frozen from the first run so a change in the checker cannot move the numbers silently. When you improve the checker, remove ids here and update the README numbers. Never edit a label to fit the output."
 }

@@ -6,8 +6,8 @@ const set = loadSet();
 const r = evaluate(set);
 
 test("eval: the labelled set is big enough to mean something", () => {
-  assert.ok(set.cases.length >= 50);
-  assert.ok(r.overall.claims >= 55);
+  assert.ok(set.cases.length >= 55);
+  assert.ok(r.overall.claims >= 60);
 });
 
 test("eval: the misses are exactly the known, documented ones (no silent drift in either direction)", () => {

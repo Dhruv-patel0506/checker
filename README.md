@@ -12,7 +12,7 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
 npm test         # 41 tests (Node 18+; nothing to install)
 npm run agents   # agent discussion for one example: who asked what, and the reasons given
-npm run eval     # scores the checker against 55 hand-labelled answers
+npm run eval     # scores the checker against 58 hand-labelled answers
 ```
 
 Check your own files:
@@ -112,18 +112,21 @@ all. What they found, and what was fixed or left alone, is in [`docs/review-log.
 
 ## How well does it work? (`npm run eval`)
 
-55 answers over three policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
-Labels are never edited to fit the output. Two of the policies were used while building; the third (`trial`) was
-not looked at until the first run. After seeing its results I made no changes to the checker.
+58 answers over four policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
+Labels are never edited to fit the output. Two of the policies were used while building. The other two (`trial`,
+and `refund_v24`, three hard samples supplied by the project owner) were not looked at until the first run. After
+seeing their results I made no changes to the checker; the problems found are written up in
+[`docs/user-samples-findings.md`](docs/user-samples-findings.md).
 
 | Measure | Result |
 | --- | --- |
-| Exact verdict matches a human label (5 labels, strict) | 33 of 58 claims (57%). Dev policies 19/36, held-out policy 14/22 |
-| Claims that should be flagged and were (not marked `supported`) | 31 of 32 |
-| Claims that are fine and were trusted (`supported`) | 14 of 26 |
+| Exact verdict matches a human label (5 labels, strict) | 35 of 64 claims (55%). Dev policies 19/36, held-out policies 16/28 |
+| Claims that should be flagged and were (not marked `supported`) | 33 of 34 |
+| Claims that are fine and were trusted (`supported`) | 14 of 28 |
 
 Read this as: **it is cautious.** It missed one wrong claim (the "you ship / we receive" role swap), but it sends
-12 correct claims to human review that did not need it. Numbers, direction words and off-topic claims were
+14 correct claims to human review that did not need it. On the three hard samples it trusted **none** of the six
+claims that deserved it, mostly because those answers are worded differently from the policy. Numbers, direction words and off-topic claims were
 right every time (10/10, 2/2, 2/2); paraphrase and "contradiction in different words" were weak.
 
 Why it flags correct claims (all in `eval/run.js` output, with the reason for each):
@@ -175,7 +178,8 @@ src/cli.js       command line
 index.html       static page (Vercel serves the repo root)
 examples/        policy.txt and the answer cases
 test/            checker, CLI and eval tests (node:test)
-eval/            55 hand-labelled answers, 3 policies, and the scorer (npm run eval)
+eval/            58 hand-labelled answers, 4 policies, and the scorer (npm run eval)
 skills/ grills/ prompts/   the working method used to build and review this
 docs/review-log.md         challenges raised by reviewers and what was done
+docs/user-samples-findings.md   problems found by three hard samples, with causes and measured fixes
 ```
