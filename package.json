@@ -1,0 +1,13 @@
+{
+  "name": "claim-checker",
+  "version": "1.0.0",
+  "description": "Checks which claims in an AI answer a reference document supports. Deterministic, no API.",
+  "type": "module",
+  "private": true,
+  "scripts": {
+    "test": "node --test",
+    "demo": "node src/cli.js --demo",
+    "check": "node src/cli.js"
+  },
+  "engines": { "node": ">=18" }
+}
