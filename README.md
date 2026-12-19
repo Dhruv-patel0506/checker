@@ -10,9 +10,10 @@ No API, no model calls, no dependencies. Deterministic: the same input always gi
 
 ```bash
 npm run demo     # runs all example cases and prints verdicts, evidence and reasons
-npm test         # 56 tests (Node 18+; nothing to install)
+npm test         # 63 tests (Node 18+; nothing to install)
 npm run agents   # agent discussion for one example: who asked what, and the reasons given
-npm run eval     # scores the checker against 58 hand-labelled answers
+npm run eval     # scores the checker against 113 hand-labelled answers
+npm run eval:nli # same, with the optional NLI model as a second opinion (needs the model, see below)
 ```
 
 Check your own files:
@@ -112,7 +113,7 @@ all. What they found, and what was fixed or left alone, is in [`docs/review-log.
 
 ## How well does it work? (`npm run eval`)
 
-87 answers over five policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
+113 answers over six policies, **labelled by hand before the checker was run on them** (`eval/labelled.json`).
 Labels are never edited to fit the output. Two policies were used while building. The others (`trial`; `refund_v24`,
 three hard samples from the project owner; `warranty`, a fresh set written before the paraphrase work) were first
 scored unseen. They have since guided fixes, so they are now partly "seen": the splitter fixes are in
@@ -121,12 +122,18 @@ numbers on the fresh set, is in [`docs/paraphrase-work.md`](docs/paraphrase-work
 
 | Measure | Result |
 | --- | --- |
-| Exact verdict matches a human label (5 labels, strict) | 57 of 97 claims (59%). Dev policies 20/38, later policies 37/59 |
-| Claims that should be flagged and were (not marked `supported`) | 49 of 49 |
-| Claims that are fine and were trusted (`supported`) | 27 of 47 |
+| Measure (123 claims) | Rules only (default) | Rules + NLI model (optional) |
+| --- | --- | --- |
+| Exact verdict matches a human label (5 labels, strict) | 66 (54%) | 88 (72%) |
+| Claims that should be flagged and were (not marked `supported`) | 62 of 63 | 62 of 63 |
+| Claims that are fine and were trusted (`supported`) | 31 of 59 | 41 of 59 |
+| Wrong claim marked `supported` | 1 (b25) | 1 (b25) |
 
-Read this as: **it is cautious.** It marked **no** wrong claim as supported, and it sends 20 correct claims to human review that did
-not need it. On the owner's three hard samples it trusted one of the six claims that deserved it. Changed numbers
+The optional NLI layer is described [below](#optional-nli-layer-local-model-no-api). Its gain is real but must be
+read with care: see `docs/nli-layer.md`, which also gives the numbers on a policy written before the model was run.
+
+Read this as: **it is cautious.** It marked one wrong claim as supported (b25, a swap the policy does not name a
+side for), and the rules alone send 28 correct claims to human review that did not need it. On the owner's three hard samples it trusted one of the six claims that deserved it. Changed numbers
 are caught 15 of 15 times; paraphrase and "contradiction in different words" are still weak.
 
 Why it flags correct claims (all in `eval/run.js` output, with the reason for each):
@@ -172,23 +179,46 @@ These are real, tested or reproduced, and mostly inherent to matching words inst
   hadn't seen. The labelled set above is the check on that: 57% strict, 78% on the trust decision. Treat verdicts
   as a triage aid for a human, not a ruling.
 
+## Optional NLI layer (local model, no API)
+
+Word overlap cannot read paraphrase. The optional layer adds a small local entailment model
+(`Xenova/nli-deberta-v3-xsmall`, about 90 MB, CPU, roughly 15 ms per claim and clause) as a **second opinion**.
+The default stays rules only: nothing to install, deterministic, and every test passes without the model.
+
+- **First run:** the answer comes back at once from the rule-based checks. A detached background job installs the
+  runtime into `.cache/nli/` and downloads the model; the run prints one line to stderr saying so.
+  Nothing outside `.cache/` (git-ignored) is touched. `npm run nli:setup` runs the same job by hand.
+- **Later runs:** the model loads from disk with no network and refines the verdicts. `--nli=off` or `CHECKER_NLI=off` skips it.
+- **The model cannot override the guards.** To upgrade a claim to `supported` it needs entailment of at least 85% on a
+  clause, and the number, yes/no, direction, who-acts, exception and strong-word guards are re-run on that clause.
+  Contradiction is believed only on the clause the rules found on topic (a small model calls unrelated sentences
+  "contradiction"). A disagreement that nothing settles becomes `partial` (needs review), never `supported`.
+- **Optional judge for disagreements only** (`src/arbiter.js`): `CHECKER_ARBITER=local_ollama` (a small local model) or
+  `cloud_ollama` (needs `OLLAMA_API_KEY` in the environment; never stored). Its ruling counts only if it quotes the
+  clause, at most 6 calls per run. Off by default and **not tested against a live model** (tests use a local mock server).
+
+The browser page still runs the rules only. The agent discussion (`--agents`) is rules only too.
+
 ## One thing I'd change
 
-Replace word overlap with an entailment model (natural language inference), which judges whether a clause
-*implies* a claim. It would fix paraphrase, pronoun swaps and most antonyms in one step. I didn't use one
-because the brief asked for no paid API and one command, and a local model would add a large download and
-non-deterministic tests. The pipeline would stay the same: only the Finder and Skeptic would be swapped.
+Make the entailment model the default and the word-overlap rules the guard rails around it. The NLI layer above shows
+that moves exact matches from 54% to 72% on the same claims, but a 90 MB download is a lot to ask of a one-command
+take-home and its results depend on the model version, so it is opt-in. The pipeline is already arranged that way:
+the rules still run first, the model refines, and the guards have the last word.
 
 ## Layout
 
 ```
 src/checker.js   the checker (pure functions, shared by CLI, tests and page)
 src/agents.js    the six-agent discussion, question log and text log (pure, runs in the browser too)
+src/nli.js       optional NLI second opinion, background model download plan, refine()
+src/nli-setup.js background job that installs the runtime and downloads the model into .cache/nli
+src/arbiter.js   optional model judge for disagreements (heuristic / local_ollama / cloud_ollama)
 src/cli.js       command line
 index.html       static page (Vercel serves the repo root)
 examples/        policy.txt and the answer cases
 test/            checker, CLI and eval tests (node:test)
-eval/            58 hand-labelled answers, 4 policies, and the scorer (npm run eval)
+eval/            113 hand-labelled answers, 6 policies, and the scorer (npm run eval)
 skills/ grills/ prompts/   the working method used to build and review this
 docs/review-log.md         challenges raised by reviewers and what was done
 docs/user-samples-findings.md   problems found by three hard samples, with causes and measured fixes

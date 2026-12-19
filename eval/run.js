@@ -4,7 +4,7 @@
 // "off_topic" and "unsupported" are scored as the same answer: both mean "no evidence found".
 import { readFileSync } from "node:fs";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { checkAnswer } from "../src/checker.js";
+import { checkAnswer, analyse } from "../src/checker.js";
 
 const dir = new URL("./", import.meta.url);
 export const loadSet = () => JSON.parse(readFileSync(new URL("labelled.json", dir), "utf8"));
@@ -17,7 +17,7 @@ function mistakeKind(expected, got) {
   return "soft"; // wrong label, but it did not vouch for a wrong claim
 }
 
-export function evaluate(set = loadSet()) {
+export function evaluate(set = loadSet(), run = checkAnswer) {
   const texts = Object.fromEntries(
     Object.entries(set.policies).map(([name, p]) => [name, readFileSync(new URL(p.file, dir), "utf8")]),
   );
@@ -25,7 +25,7 @@ export function evaluate(set = loadSet()) {
   const failures = [];
   for (const c of set.cases) {
     const expected = [].concat(c.expect);
-    const result = checkAnswer(texts[c.policy], c.answer);
+    const result = run(texts[c.policy], c.answer, c);
     const got = result.claims.map((x) => x.verdict);
     if (got.length !== expected.length) {
       failures.push({ id: c.id, kind: "split", expected: expected.join(","), got: got.join(","), answer: c.answer, why: "claim count differs from the label" });
@@ -63,6 +63,14 @@ export function evaluate(set = loadSet()) {
   };
 }
 
+// Same labelled set, with the NLI second opinion applied. Needs the model to be ready (npm run nli:setup).
+export async function evaluateWithNli(set = loadSet(), nli, refine) {
+  const texts = Object.fromEntries(Object.entries(set.policies).map(([name, p]) => [name, readFileSync(new URL(p.file, dir), "utf8")]));
+  const done = new Map();
+  for (const c of set.cases) done.set(c.id, await refine(analyse(texts[c.policy], c.answer), nli));
+  return evaluate(set, (_ref, _ans, c) => done.get(c.id));
+}
+
 const pct = (t) => `${t.correct}/${t.claims} (${Math.round((100 * t.correct) / t.claims)}%)`;
 
 function report(r, set) {
@@ -89,6 +97,11 @@ function report(r, set) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const set = loadSet();
-  const r = evaluate(set);
+  let r;
+  if (process.argv.includes("--nli")) {
+    const { loadModel, refine } = await import("../src/nli.js");
+    r = await evaluateWithNli(set, await loadModel(), refine);
+    console.log("(rules + NLI second opinion)\n");
+  } else r = evaluate(set);
   console.log(process.argv.includes("--json") ? JSON.stringify(r, null, 2) : report(r, set));
 }

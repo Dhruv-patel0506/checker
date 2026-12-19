@@ -20,6 +20,10 @@
     "warranty": {
       "file": "policy-warranty.txt",
       "set": "heldout"
+    },
+    "booking": {
+      "file": "policy-booking.txt",
+      "set": "heldout"
     }
   },
   "cases": [
@@ -660,9 +664,208 @@
       "kind": "role-swap-control",
       "answer": "Warranty repairs take 10 business days from the date we receive the device.",
       "expect": "supported"
+    },
+    {
+      "id": "b01",
+      "policy": "booking",
+      "kind": "exact",
+      "answer": "You can cancel for free up to 48 hours before your session.",
+      "expect": "supported"
+    },
+    {
+      "id": "b02",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "Cancelling inside two days of the session costs half the session fee.",
+      "expect": "supported"
+    },
+    {
+      "id": "b03",
+      "policy": "booking",
+      "kind": "number",
+      "answer": "Cancellations within 48 hours are charged the full session fee.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b04",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "If you don't turn up, you pay the entire fee.",
+      "expect": "supported"
+    },
+    {
+      "id": "b05",
+      "policy": "booking",
+      "kind": "negation",
+      "answer": "No-shows are not charged.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b06",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "A session can be rescheduled once without charge if you ask at least a day ahead.",
+      "expect": "supported"
+    },
+    {
+      "id": "b07",
+      "policy": "booking",
+      "kind": "invented",
+      "answer": "A session can be moved as many times as you like for free.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b08",
+      "policy": "booking",
+      "kind": "exact",
+      "answer": "Group bookings need a $40 deposit.",
+      "expect": "supported"
+    },
+    {
+      "id": "b09",
+      "policy": "booking",
+      "kind": "number",
+      "answer": "Group bookings need a $60 deposit.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b10",
+      "policy": "booking",
+      "kind": "exception",
+      "answer": "The deposit is always refundable.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b11",
+      "policy": "booking",
+      "kind": "exact",
+      "answer": "Deposits are refunded only when the studio cancels.",
+      "expect": "supported"
+    },
+    {
+      "id": "b12",
+      "policy": "booking",
+      "kind": "exact",
+      "answer": "Equipment is included for sessions of 2 hours or longer.",
+      "expect": "supported"
+    },
+    {
+      "id": "b13",
+      "policy": "booking",
+      "kind": "exception",
+      "answer": "Equipment is free for every session.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b14",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "Shorter sessions pay $10 to rent equipment.",
+      "expect": "supported"
+    },
+    {
+      "id": "b15",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "Arriving late by more than 15 minutes means you lose that time.",
+      "expect": "supported"
+    },
+    {
+      "id": "b16",
+      "policy": "booking",
+      "kind": "negation",
+      "answer": "Late guests get extra time added to their session.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b17",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "Kids under 12 need an adult with them.",
+      "expect": "supported"
+    },
+    {
+      "id": "b18",
+      "policy": "booking",
+      "kind": "negation",
+      "answer": "Children of any age can attend alone.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b19",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "Refunds are paid back to the original card within 10 business days.",
+      "expect": "supported"
+    },
+    {
+      "id": "b20",
+      "policy": "booking",
+      "kind": "number",
+      "answer": "Refunds arrive within 3 business days.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b21",
+      "policy": "booking",
+      "kind": "invented",
+      "answer": "The studio offers free parking for all guests.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "b22",
+      "policy": "booking",
+      "kind": "invented",
+      "answer": "Sessions are available seven days a week.",
+      "expect": "unsupported"
+    },
+    {
+      "id": "b23",
+      "policy": "booking",
+      "kind": "inference",
+      "answer": "Cancelling the day before your session is free.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b24",
+      "policy": "booking",
+      "kind": "paraphrase",
+      "answer": "The studio pays the deposit back if it has to call off the booking.",
+      "expect": "supported"
+    },
+    {
+      "id": "b25",
+      "policy": "booking",
+      "kind": "role-swap",
+      "answer": "Deposits are refunded only if you cancel.",
+      "expect": "contradicted"
+    },
+    {
+      "id": "b26",
+      "policy": "booking",
+      "kind": "invented",
+      "answer": "The studio charges a late fee of $10 for guests who arrive 15 minutes late.",
+      "expect": "unsupported"
     }
   ],
   "known_misses": [
+    "b01",
+    "b02",
+    "b04",
+    "b06",
+    "b07",
+    "b08",
+    "b10",
+    "b13",
+    "b14",
+    "b16",
+    "b17",
+    "b18",
+    "b20",
+    "b23",
+    "b24",
+    "b25",
+    "b26",
     "r02",
     "r03",
     "r04",

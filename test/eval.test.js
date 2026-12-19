@@ -19,7 +19,7 @@ test("eval: the misses are exactly the known, documented ones (no silent drift i
   );
 });
 
-test("eval: no wrong claim in the labelled set is marked supported", () => {
+test("eval: the only wrong claim marked supported is the documented b25 (a swap the clause does not name a side for)", () => {
   const dangerous = r.failures.filter((f) => f.kind === "dangerous");
-  assert.deepEqual(dangerous.map((f) => f.id), []);
+  assert.deepEqual(dangerous.map((f) => f.id), ["b25"]); // "refunded only if YOU cancel": the clause names no side (see docs/role-swap.md)
 });

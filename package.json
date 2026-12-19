@@ -9,6 +9,8 @@
     "demo": "node src/cli.js --demo",
     "check": "node src/cli.js",
     "eval": "node eval/run.js",
+    "eval:nli": "node eval/run.js --nli",
+    "nli:setup": "node src/nli-setup.js",
     "agents": "node src/cli.js examples/policy.txt examples/03-in-between.txt --agents"
   },
   "engines": {

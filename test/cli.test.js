@@ -6,7 +6,7 @@ import { tmpdir } from "node:os";
 
 const cli = fileURLToPath(new URL("../src/cli.js", import.meta.url));
 const ex = (f) => fileURLToPath(new URL(`../examples/${f}`, import.meta.url));
-const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", cwd: tmpdir() });
+const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: "utf8", cwd: tmpdir(), env: { ...process.env, CHECKER_NLI: "off" } });
 
 test("cli: checks two files, from any working directory", () => {
   const r = run(ex("policy.txt"), ex("01-supported.txt"));

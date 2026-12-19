@@ -544,17 +544,29 @@ export function analyse(reference, answer) {
       reason: "Document states a limit or condition that no claim in the answer relies on. Informational: leaving a detail out is not always an error.",
     }));
 
+  return { ref, analyses, result: { ...summarise(claims), claims, omitted, warnings } };
+}
+
+// Counts and the overall label for a list of claim records (also used after the NLI layer
+// changes some verdicts).
+export function summarise(claims) {
   const counts = Object.fromEntries(VERDICTS.map((v) => [v, 0]));
   for (const c of claims) counts[c.verdict]++;
-
   let overall;
   if (claims.length === 0) overall = "empty";
   else if (counts.contradicted > 0) overall = "contradicted";
   else if (counts.supported === claims.length) overall = "supported";
   else if (counts.supported + counts.partial === 0) overall = "unsupported";
   else overall = "mixed";
+  return { overall, counts };
+}
 
-  return { ref, analyses, result: { overall, counts, claims, omitted, warnings } };
+// The deterministic guards (numbers, yes/no, direction, who acts, exceptions, strong words)
+// run against ONE chosen clause. The NLI layer uses this to check a clause it picked itself,
+// so a model can never wave through a changed number or a dropped condition.
+export function guardAgainst(ref, claimText, unitIndex) {
+  const norm = normalise(claimText);
+  return skeptic(norm, quantities(norm), ref.units[unitIndex], null);
 }
 
 export function checkAnswer(reference, answer) {
