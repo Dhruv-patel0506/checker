@@ -133,8 +133,8 @@ function splitLongAnd(s) {
   return parts.every((p) => contentWords(normalise(p)).size >= 3) ? parts : [s];
 }
 
-// Splitter: sentences, list items, and clauses joined by ; / but / however / ", and".
-export function splitUnits(text) {
+// Splitter: sentences, list items, and clauses joined by ; / but / however / ", and" / ", so" / an em dash.
+export function splitUnits(text, opts = {}) {
   return text
     .replace(/\r/g, "")
     .split(/\n+/)
@@ -143,8 +143,8 @@ export function splitUnits(text) {
         .replace(/^\s*(?:[-*\u2022]|\d+[.)])\s+/, "")
         .split(/(?<=[.!?])\s+(?=[A-Z"'(\d$])/),
     )
-    .flatMap((s) => s.split(/;\s+|,\s+(?:but|however)\s+|\s+but\s+|\s+however,?\s+|,\s+and\s+/i))
-    .flatMap(splitLongAnd)
+    .flatMap((s) => s.split(/;\s+|,\s+(?:but|however)\s+|\s+but\s+|\s+however,?\s+|,\s+and\s+|\s*\u2014\s*|,\s+so\s+/i))
+    .flatMap((x) => (opts.splitAnd === false ? [x] : splitLongAnd(x)))
     .map((s) => s.trim().replace(/[.!?:]+$/, "").trim())
     .filter((s) => /[a-z0-9]/i.test(s));
 }
@@ -203,7 +203,9 @@ function compareQuantity(claimQ, evidenceQs) {
 // ---------------------------------------------------------------------- Finder
 
 function buildReference(reference) {
-  const units = splitUnits(reference).map((text) => {
+  // splitAnd:false: "Final-sale items and digital licenses are non-refundable" is one clause with a shared
+  // predicate. Splitting it would leave the stub "Final-sale items" as evidence.
+  const units = splitUnits(reference, { splitAnd: false }).map((text) => {
     const norm = normalise(text);
     return { text, norm, content: contentWords(norm), negated: isNegated(norm), quantities: quantities(norm) };
   });

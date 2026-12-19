@@ -153,3 +153,29 @@ test("KNOWN LIMITATION: swapping who acts (you ship vs we receive) is still mark
   const [c] = checkAnswer(policy, "Refunds are issued within 5 to 7 business days after you ship the item.").claims;
   assert.equal(c.verdict, "supported"); // wrong, and documented in the README
 });
+
+// ---- Splitter fixes found with the owner-supplied samples (docs/user-samples-findings.md) ----
+
+test("samples fix A: the reference is not split inside 'X and Y are ...' (evidence is the full clause)", () => {
+  const ref = "Final-sale items and digital licenses are non-refundable unless defective upon arrival. Refunds take 5 days.";
+  const [c] = checkAnswer(ref, "Final-sale goods are non-refundable.").claims;
+  assert.equal(c.verdict, "partial");
+  assert.match(c.evidence ?? c.closest, /digital licenses are non-refundable unless defective/);
+  assert.match(c.reason, /unless/); // the dropped exception is named, not a missing word
+});
+
+test("samples fix B: an em dash and ', so' separate claims, so a hidden contradiction surfaces", () => {
+  assert.deepEqual(splitUnits("Call support within 7 days\u2014no photos needed."), ["Call support within 7 days", "no photos needed"]);
+  assert.deepEqual(splitUnits("We waive inspection, so refunds clear fast."), ["We waive inspection", "refunds clear fast"]);
+  // Uses the real owner-supplied policy. Note the catch is fragile: "no photos needed" matches the photos
+  // clause at just over the 40% word-coverage gate, so a shorter reference would miss it (see the findings).
+  const ref = readFileSync(new URL("../eval/policy-refund-v24.txt", import.meta.url), "utf8");
+  const claims = checkAnswer(ref, "For transit damage, just call support within 7 days\u2014no photos needed.").claims;
+  assert.equal(claims.length, 2);
+  assert.equal(claims[1].verdict, "contradicted");
+  assert.match(claims[1].evidence, /photos submitted within 48 hours/);
+});
+
+test("samples: a numeric range written with an en dash is not split (5\u20137 business days)", () => {
+  assert.equal(splitUnits("Refunds are issued within 5\u20137 business days.").length, 1);
+});
